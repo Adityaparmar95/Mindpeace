@@ -1,0 +1,67 @@
+MINDBRIDGE — CLOUD DEPLOYMENT SETUP
+
+Mindbridge now uses cloud infrastructure. There is no local JSON database and no always-on Express server.
+
+ARCHITECTURE
+- Frontend: React + Vite, hosted on Vercel.
+- Backend: Vercel Serverless Functions under /api.
+- Database: Supabase-hosted PostgreSQL.
+- AI: Gemini API called from Vercel server-side functions.
+- Browser progress: anonymous signed session cookie; progress is stored in Supabase.
+- Answer keys: server-only curriculum module; not bundled into the browser app.
+
+A. PREPARE THE SUPABASE CLOUD DATABASE
+1. Create a Supabase project at https://supabase.com/dashboard.
+2. In the project, open SQL Editor -> New query.
+3. Paste and run the complete contents of supabase/schema.sql.
+4. Open Project Settings -> API (or API Keys).
+5. Copy the Project URL and a Secret API key. If you only have a legacy service_role key, that is also supported.
+   Do not use a publishable/anon key as the server secret.
+
+B. UPLOAD THE PROJECT TO GITHUB
+1. Put the CONTENTS of this mindbridge-project folder at the ROOT of Adityaparmar95/Mindpeace.
+2. Commit and push to main. Keep .env and all API keys out of GitHub.
+3. Check that package.json, index.html, src/, api/, server/, supabase/, and vercel.json are at the repository root.
+
+C. CONFIGURE THE VERCEL PROJECT
+1. Import Adityaparmar95/Mindpeace into Vercel.
+2. Project Name: mindpeace-ai-tutor (or another available all-lowercase slug).
+3. Root Directory: ./ (assuming files were uploaded to repository root as described above).
+4. Framework Preset: Vite.
+5. Build Command: npm run build.
+6. Output Directory: dist.
+7. Install Command: npm install.
+8. Add these Environment Variables to Production, Preview, and Development:
+   SUPABASE_URL = Supabase Project URL
+   SUPABASE_SECRET_KEY = Supabase Secret API key
+   GEMINI_API_KEY = your Gemini API key
+   GEMINI_MODEL = gemini-3.8-flash
+   SESSION_SECRET = a random secret generated with `openssl rand -hex 32`
+   REVEAL_AFTER_ATTEMPTS = 3
+   If using the legacy Supabase service_role key instead of a Secret API key, set SUPABASE_SERVICE_ROLE_KEY instead of SUPABASE_SECRET_KEY.
+9. Save Environment Variables and deploy.
+
+D. LOCAL TESTING AGAINST THE SAME SERVERLESS BACKEND
+1. Install Vercel CLI and authenticate: npm install -g vercel && vercel login.
+2. Link this directory to the Vercel project: vercel link.
+3. Add the environment variables in Vercel, then run: vercel env pull .env.local.
+4. Run: npm install && vercel dev.
+5. Open the URL printed by Vercel CLI (usually http://localhost:3000).
+   This runs Vercel's function emulation locally while the database and Gemini remain cloud services.
+   Do not run `vite` alone when testing API routes; plain Vite only serves the frontend.
+
+E. API ROUTES
+GET  /api/health
+GET  /api/progress
+POST /api/progress
+POST /api/tutor/evaluate
+POST /api/tutor/ask
+
+IMPORTANT SECURITY NOTES
+- Never place SUPABASE_SECRET_KEY, SUPABASE_SERVICE_ROLE_KEY, GEMINI_API_KEY, or SESSION_SECRET in any VITE_ variable.
+- Never commit .env or .env.local.
+- The database tables have Row Level Security enabled and are accessed only by the server-side secret key.
+- Anonymous progress is tied to the user's signed browser cookie. It persists in the cloud for that browser; it is not an account-based cross-device profile until login is added.
+
+Creator: Aditya
+Repository target: https://github.com/Adityaparmar95/Mindpeace

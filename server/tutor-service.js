@@ -1,0 +1,120 @@
+import { allQuestions as curriculumQuestions } from './curriculum.js';
+import { cleanInput, matchesQuestionAnswer } from './cloud-store.js';
+
+const questionBank = new Map(curriculumQuestions.map(question => [question.id, question]));
+const GEMINI_API_KEY = () => process.env.GEMINI_API_KEY || '';
+const GEMINI_MODEL = () => process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+const REVEAL_AFTER = () => Math.min(5, Math.max(3, Number(process.env.REVEAL_AFTER_ATTEMPTS || 3)));
+
+async function geminiGenerate(systemPrompt, userPrompt, maxOutputTokens = 280) {
+  const apiKey = GEMINI_API_KEY();
+  if (!apiKey) return null;
+  const model = GEMINI_MODEL();
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: systemPrompt }] },
+      contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+      generationConfig: { temperature: 0.25, maxOutputTokens, responseMimeType: 'application/json' },
+    }),
+    signal: AbortSignal.timeout(18_000),
+  });
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(`Gemini request failed (${response.status}): ${detail.slice(0, 220)}`);
+  }
+  const payload = await response.json();
+  const text = payload.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('') || '';
+  const match = text.match(/\{[\s\S]*\}/);
+  if (!match) throw new Error('Gemini returned an empty structured response.');
+  return JSON.parse(match[0]);
+}
+
+export function getRevealAfter() { return REVEAL_AFTER(); }
+export function isGeminiConfigured() { return Boolean(GEMINI_API_KEY()); }
+
+export async function evaluateTutorAttempt({ db, sessionId, questionId, submission, subject, topic }) {
+  const question = questionBank.get(cleanInput(questionId, 100));
+  const answer = cleanInput(submission, 800);
+  const revealAfter = REVEAL_AFTER();
+  if (!question || !answer) {
+    const error = new Error('A valid question and an answer are required.');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const { data: attempts, error: attemptError } = await db.rpc('mindbridge_increment_attempt', {
+    p_session_id: sessionId,
+    p_question_id: question.id,
+  });
+  if (attemptError) throw new Error(`Could not record the cloud attempt: ${attemptError.message}`);
+  const attemptNumber = Math.max(1, Math.min(5, Number(attempts) || 1));
+
+  const safeQuestion = {
+    prompt: cleanInput(question.prompt, 900),
+    options: Array.isArray(question.options) ? question.options.slice(0, 6).map(value => cleanInput(value, 180)) : [],
+    hints: Array.isArray(question.hints) ? question.hints.slice(0, 3).map(value => cleanInput(value, 350)) : [],
+  };
+
+  let ai = null;
+  if (GEMINI_API_KEY()) {
+    try {
+      const system = `You are Reze, a warm, concise Socratic tutor inside Mindbridge. Give one helpful next-step hint for the learner's latest attempt. Do not reveal the answer, the correct option, or a complete solution. Return ONLY JSON with keys feedback (one supportive sentence) and hint (one concise next-step nudge). Never claim the learner solved the problem. Never reveal chain-of-thought.`;
+      const user = JSON.stringify({
+        subject: cleanInput(subject, 80),
+        topic: cleanInput(topic, 80),
+        question: safeQuestion.prompt,
+        options: safeQuestion.options,
+        studentResponse: answer,
+        attempt: attemptNumber,
+        priorHint: safeQuestion.hints[Math.min(attemptNumber - 1, 2)] || '',
+      });
+      ai = await geminiGenerate(system, user, 220);
+    } catch (error) {
+      console.warn('[mindbridge] Gemini unavailable; using curriculum hint:', error.message);
+    }
+  }
+
+  // The server-side curriculum remains authoritative for correctness.
+  const isCorrect = matchesQuestionAnswer(answer, question);
+  const revealSolution = !isCorrect && attemptNumber >= revealAfter;
+  const defaultHint = safeQuestion.hints[Math.min(attemptNumber - 1, 2)] || 'Break the problem into smaller steps and check what you already know.';
+  return {
+    mode: ai ? 'gemini' : 'demo',
+    isCorrect,
+    revealSolution,
+    feedback: isCorrect
+      ? 'Yes — that is correct. You worked it out yourself. Nicely done!'
+      : revealSolution
+        ? 'You gave it a genuine try. Let’s look at the reasoning together.'
+        : cleanInput(ai?.feedback, 300) || 'Not quite yet, and that is completely okay. Try the next clue.',
+    hint: isCorrect || revealSolution ? '' : (cleanInput(ai?.hint, 260) || defaultHint),
+    solution: revealSolution ? cleanInput(question.explanation, 1000) : '',
+    attempts: attemptNumber,
+    revealAfter,
+  };
+}
+
+export async function answerGeneralTutorQuestion({ subject, question }) {
+  const cleanQuestion = cleanInput(question, 1400);
+  if (!cleanQuestion) {
+    const error = new Error('Please enter a question.');
+    error.statusCode = 400;
+    throw error;
+  }
+  if (GEMINI_API_KEY()) {
+    try {
+      const system = `You are Reze, a friendly Socratic study companion. Give a concise first hint and a simple way to begin, not the entire solution. Ask one useful follow-up question. If the learner asks to debug code, explain the likely issue and suggest one next check; do not invent unseen code. Keep the guidance age-appropriate and encouraging. Return JSON with a single key called guidance.`;
+      const output = await geminiGenerate(system, `Subject: ${cleanInput(subject, 80) || 'General'}\nStudent question: ${cleanQuestion}`, 300);
+      return { mode: 'gemini', guidance: cleanInput(output?.guidance, 900) || 'Start by identifying what the question is asking. What information do you already have?' };
+    } catch (error) {
+      console.warn('[mindbridge] General tutor fallback:', error.message);
+    }
+  }
+  return {
+    mode: 'demo',
+    guidance: `Let's break this down. In ${cleanInput(subject, 80) || 'this subject'}, first identify the exact thing you need to find or explain. Then write down the information the question gives you. Which part feels unclear right now?`,
+  };
+}
