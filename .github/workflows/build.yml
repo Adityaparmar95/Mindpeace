@@ -95,7 +95,8 @@ jobs:
               });
             }
             if (target.includes('api.groq.com')) {
-              return new Response('data: {"choices":[{"delta":{"content":"Groq failover succeeded."}}]}\\n\\n', {
+              const separator = String.fromCharCode(10);
+              return new Response('data: {"choices":[{"delta":{"content":"Groq failover succeeded."}}]}' + separator + separator, {
                 status: 200,
                 headers: { 'content-type': 'text/event-stream' },
               });
