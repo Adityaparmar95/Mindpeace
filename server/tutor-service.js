@@ -127,22 +127,33 @@ export async function evaluateTutorAttempt({ db, sessionId, questionId, submissi
   };
 }
 
-export async function answerGeneralTutorQuestion({ subject, question }) {
+export async function answerGeneralTutorQuestion({ subject, question, history = [] }) {
   const cleanQuestion = cleanInput(question, 1400);
   if (!cleanQuestion) {
     const error = new Error('Please enter a question.');
     error.statusCode = 400;
     throw error;
   }
+  const recentHistory = Array.isArray(history)
+    ? history.slice(-8).map(message => {
+        const role = message?.role === 'assistant' ? 'Reze' : 'Student';
+        const content = cleanInput(message?.content, 1400);
+        return content ? \`\${role}: \${content}\` : '';
+      }).filter(Boolean).join('\\n')
+    : '';
+  const conversationPrompt = recentHistory
+    ? \`Recent conversation:\\n\${recentHistory}\\n\\nLatest student message:\\n\${cleanQuestion}\`
+    : \`Student question:\\n\${cleanQuestion}\`;
+
   if (GEMINI_API_KEY()) {
     try {
-      const system = `You are Reze, a friendly and capable AI study assistant inside Mindbridge. Answer the learner's actual question directly and completely; do not withhold the answer, give only a hint, or end by asking them to guess the answer. For programming requests, provide a complete, runnable solution in a fenced Markdown code block with the correct language label, then explain the important lines and how to run it. For Java, include the class and main method and any required filename note. For debugging, identify the likely cause, show corrected code when enough context is available, and clearly state any assumptions when code is missing. For maths and science, show the answer with clear step-by-step working and units where relevant. Use concise headings and readable formatting. Keep the tone encouraging and age-appropriate. Return JSON with a single key called guidance containing the full answer in Markdown.`;
-      const output = await geminiGenerate(system, `Subject: ${cleanInput(subject, 80) || 'General'}\nStudent question: ${cleanQuestion}`, 512, {
+      const system = \`You are Reze, a friendly and capable AI study assistant inside Mindbridge. Maintain a natural multi-turn conversation and use the previous messages to understand follow-up questions, references such as "that code", and requests to clarify or modify an earlier answer. Answer the learner's actual question directly and completely; do not withhold the answer or give only a hint. For programming requests, provide a complete, runnable solution in a fenced Markdown code block with the correct language label, then explain the important lines and how to run it. For Java, include the class and main method and any required filename note. For debugging, identify the likely cause, show corrected code when enough context is available, and clearly state assumptions when code is missing. For maths and science, show the answer with clear step-by-step working and units where relevant. Use concise headings and readable formatting. Keep the tone encouraging and age-appropriate. You may ask one natural follow-up question when it helps continue the learning conversation, but never make the answer conditional on the learner guessing. Return JSON with a single key called guidance containing the full answer in Markdown.\`;
+      const output = await geminiGenerate(system, \`Subject: \${cleanInput(subject, 80) || 'General'}\\n\${conversationPrompt}\`, 512, {
         type: 'OBJECT',
         properties: { guidance: { type: 'STRING' } },
         required: ['guidance'],
       });
-      return { mode: 'gemini', guidance: cleanInput(output?.guidance, 900) || 'Start by identifying what the question is asking. What information do you already have?' };
+      return { mode: 'gemini', guidance: cleanInput(output?.guidance, 900) || 'Could you send that question once more? I could not prepare a complete response.' };
     } catch (error) {
       console.error('[mindbridge] Gemini tutor request failed:', error?.message || error);
       const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError';
@@ -155,6 +166,6 @@ export async function answerGeneralTutorQuestion({ subject, question }) {
   }
   return {
     mode: 'demo',
-    guidance: `Let's break this down. In ${cleanInput(subject, 80) || 'this subject'}, first identify the exact thing you need to find or explain. Then write down the information the question gives you. Which part feels unclear right now?`,
+    guidance: \`Let's work through this together. I can help with \${cleanInput(subject, 80) || 'this subject'}. Please check that the Gemini connection is configured so I can give you a full, question-specific answer.\`,
   };
 }
