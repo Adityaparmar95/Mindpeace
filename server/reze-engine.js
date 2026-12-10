@@ -117,7 +117,7 @@ function providerPlans() {
   const backupModel = env('GEMINI_BACKUP_MODEL', 'gemini-3.5-flash-lite');
   const plans = [];
   if (primaryKey && primaryModel) plans.push({
-    id: 'gemini-primary', type: 'gemini', key: primaryKey, model: primaryModel, attempts: 2,
+    id: 'gemini-primary', type: 'gemini', key: primaryKey, model: primaryModel, attempts: 3,
   });
   if (backupKey && backupModel && (backupKey !== primaryKey || backupModel !== primaryModel)) plans.push({
     id: 'gemini-backup', type: 'gemini', key: backupKey, model: backupModel, attempts: 1,
@@ -150,7 +150,7 @@ async function startProviderStream(plan, systemPrompt, messages, continuation = 
   if (parentSignal?.aborted) abortFromParent();
   else parentSignal?.addEventListener('abort', abortFromParent, { once: true });
   let gotFirstToken = false;
-  const firstTokenTimeout = Number(env('AI_FIRST_TOKEN_TIMEOUT_MS', '4000'));
+  const firstTokenTimeout = Number(env('AI_FIRST_TOKEN_TIMEOUT_MS', '3000'));
   const firstTokenTimer = setTimeout(() => {
     if (!gotFirstToken) controller.abort(new Error('Provider first-token timeout.'));
   }, Math.max(2500, Math.min(9000, firstTokenTimeout)));
