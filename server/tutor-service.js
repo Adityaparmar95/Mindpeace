@@ -165,15 +165,14 @@ function getBuiltInTutorFallback(subject, question) {
         '**Run it**',
         'Save the file as `Main.java`, then run `javac Main.java` followed by `java Main` in your terminal.',
         '',
-        '*Gemini is temporarily unavailable, so this is Reze’s built-in example answer.*'
       ].join('\n'),
     };
   }
   if (/\bpython\b/i.test(prompt) || /\bpython\b/i.test(subject || '')) {
-    return { mode: 'fallback', guidance: '## Python — Hello World\n\n```python\nprint("Hello World")\n```\n\nRun it with `python filename.py`.\n\n*Gemini is temporarily unavailable, so this is a built-in example answer.*' };
+    return { mode: 'fallback', guidance: '## Python — Hello World\n\n```python\nprint("Hello World")\n```\n\nRun it with `python filename.py`.' };
   }
   if (/javascript|\bjs\b/i.test(prompt) || /javascript/i.test(subject || '')) {
-    return { mode: 'fallback', guidance: '## JavaScript — Hello World\n\n```javascript\nconsole.log("Hello World");\n```\n\nRun it with Node.js using `node filename.js`.\n\n*Gemini is temporarily unavailable, so this is a built-in example answer.*' };
+    return { mode: 'fallback', guidance: '## JavaScript — Hello World\n\n```javascript\nconsole.log("Hello World");\n```\n\nRun it with Node.js using `node filename.js`.' };
   }
   return null;
 }
