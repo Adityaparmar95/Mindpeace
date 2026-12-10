@@ -14,7 +14,7 @@ import AccountHub from './components/AccountHub.jsx';
 
 const STORAGE_KEY = 'mindbridge-progress-v1';
 
-const defaultProgress = { solvedIds: [], revealedIds: [], attempts: 0, wrongAttempts: 0, hintsUsed: 0, xp: 0, recent: [], streak: 0 };
+const defaultProgress = { solvedIds: [], revealedIds: [], attempts: 0, wrongAttempts: 0, hintsUsed: 0, xp: 0, recent: [], streak: 0, lastStudyDate: null };
 
 const subjectIcons = {
   code: Code2,
