@@ -1,4 +1,5 @@
-import { ArrowLeft, ArrowRight, Braces, Code2, Compass, Database, FlaskConical, GraduationCap, Lightbulb, Sparkles, Terminal } from 'lucide-react';
+import { useState } from 'react';
+import { ArrowLeft, ArrowRight, Braces, Code2, Compass, Database, GraduationCap, Lightbulb, Sparkles, Terminal } from 'lucide-react';
 import RezeChat from './RezeChat.jsx';
 import { programmingLanguages } from '../data/programming-languages.js';
 
@@ -50,7 +51,7 @@ export function ProgrammingLanguagesPage({ onChoose, onDemoMode }) {
 }
 
 export function LanguageWorkspacePage({ language, onBack }) {
-  const [mode, setMode] = React.useState('solution');
+  const [mode, setMode] = useState('solution');
   if (!language) {
     return <div className="page-content"><button className="quiet-button" onClick={onBack}><ArrowLeft size={15} /> Back to languages</button><p>Choose a language to open its specialist workspace.</p></div>;
   }
@@ -110,4 +111,3 @@ export function LanguageWorkspacePage({ language, onBack }) {
   );
 }
 
-import React from 'react';
