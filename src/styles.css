@@ -394,7 +394,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 /* Quick doubt modal */
 .doubt-backdrop{z-index:90;}
-.doubt-modal{width:min(580px,93vw);background:var(--glass-strong);color:var(--text);border:1px solid var(--line);border-radius:17px;padding:22px;box-shadow:0 25px 90px rgba(0,0,0,.3);animation:modalIn .22s ease;}
+.doubt-modal{width:min(900px,94vw);max-height:92vh;overflow-y:auto;background:var(--glass-strong);color:var(--text);border:1px solid var(--line);border-radius:17px;padding:24px;box-shadow:0 25px 90px rgba(0,0,0,.3);animation:modalIn .22s ease;}
 .doubt-header{display:flex;align-items:center;gap:13px;margin-bottom:20px;}
 .doubt-header-mascot{width:68px;height:70px;flex:0 0 68px;background:rgba(137,160,202,.18);border-radius:13px;display:grid;place-items:end center;overflow:hidden;}
 .doubt-header-mascot .mascot{height:67px;width:49px;object-fit:contain;}
@@ -407,8 +407,24 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .form-label select{height:39px;}.form-label textarea::placeholder{color:var(--soft);}
 .doubt-modal-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:15px;}
 .doubt-modal-footer>span{font-size:8px;color:var(--muted);display:flex;align-items:center;gap:5px;}.doubt-modal-footer svg{color:#55a88c;}
-.doubt-response{display:flex;gap:12px;align-items:flex-start;background:rgba(122,145,183,.14);border-radius:10px;padding:12px;margin-top:17px;}
-.doubt-response .mascot{height:57px;width:45px;object-fit:contain;}.doubt-response b{font-size:10px;color:var(--text);}.doubt-response p{font-size:9px;line-height:1.65;color:var(--muted);margin:5px 0 0;}
+.doubt-response{display:block;margin-top:18px;}
+.terminal-panel{overflow:hidden;border:1px solid rgba(148,163,184,.2);border-radius:13px;background:#0b1220;color:#e5edf8;box-shadow:0 14px 35px rgba(2,6,23,.22);}
+.terminal-topbar{height:39px;display:flex;align-items:center;gap:12px;padding:0 13px;background:#111c2e;border-bottom:1px solid rgba(148,163,184,.16);font:800 9px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:1.1px;color:#cbd5e1;}
+.terminal-lights{display:flex;gap:5px;}.terminal-lights i{width:8px;height:8px;border-radius:50%;background:#f87171;}.terminal-lights i:nth-child(2){background:#fbbf24;}.terminal-lights i:nth-child(3){background:#4ade80;}
+.terminal-state{margin-left:auto;color:#7dd3fc;font-size:8px;}
+.terminal-content{min-height:190px;max-height:48vh;overflow:auto;padding:20px 22px;font:13px/1.75 ui-monospace,SFMono-Regular,Menlo,monospace;color:#dbeafe;}
+.terminal-heading{font:700 14px/1.5 'Manrope',sans-serif;color:#f8fafc;margin:15px 0 7px;}
+.terminal-paragraph{white-space:pre-wrap;margin:0 0 9px;color:#cbd5e1;font:12px/1.8 'Manrope',sans-serif;}
+.terminal-list-item{padding-left:10px;margin:3px 0;color:#cbd5e1;font:12px/1.7 'Manrope',sans-serif;}
+.terminal-spacer{height:5px;}
+.terminal-code{margin:12px 0 16px;border:1px solid rgba(125,211,252,.2);border-radius:9px;overflow:hidden;background:#070d18;}
+.terminal-code-label{padding:7px 11px;background:#142238;color:#7dd3fc;font:800 9px ui-monospace,monospace;text-transform:uppercase;letter-spacing:1px;}
+.terminal-code pre{margin:0;padding:15px;overflow-x:auto;color:#d1fae5;font:12px/1.75 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre;}
+.terminal-loading{display:flex;align-items:center;gap:7px;color:#93c5fd;font:12px ui-monospace,monospace;padding:18px 0;}
+.terminal-loading span{width:6px;height:6px;border-radius:50%;background:#60a5fa;animation:pulse 1s infinite;}
+.terminal-loading span:nth-child(2){animation-delay:.15s;}.terminal-loading span:nth-child(3){animation-delay:.3s;}
+.terminal-error{color:#fca5a5;font:12px/1.7 ui-monospace,monospace;margin:12px 0 0;white-space:pre-wrap;}
+@media(max-width:640px){.doubt-modal{padding:16px;width:96vw;}.terminal-content{padding:15px;max-height:42vh;font-size:11px;}.doubt-header-mascot{width:55px;flex-basis:55px;}}
 .icon-button{border:0;background:transparent;color:inherit;display:grid;place-items:center;border-radius:9px;width:36px;height:36px;transition:background .2s;}.icon-button:hover{background:rgba(129,151,189,.16);}
 
 @keyframes characterFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
