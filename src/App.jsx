@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Atom, Award, BarChart3,
+  Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Atom, Award, BarChart3, UserRound,
   BookOpen, Brain, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight,
   CircleHelp, Clock3, Code2, Compass, Flame, FlaskConical, GraduationCap,
   Headphones, Home, Lightbulb, LockKeyhole, Menu, MessageCircle, MoreHorizontal,
@@ -10,6 +10,7 @@ import {
 import { subjects, allQuestions } from './data/curriculum.js';
 import RezeChat from './components/RezeChat.jsx';
 import { ProgrammingLanguagesPage, LanguageWorkspacePage } from './components/ProgrammingLanguages.jsx';
+import AccountHub from './components/AccountHub.jsx';
 
 const STORAGE_KEY = 'mindbridge-progress-v1';
 
@@ -50,6 +51,7 @@ function Sidebar({ page, setPage, progress, mobileOpen, closeMobile, onPractice,
     { id: 'practice', label: 'Practice', icon: Play, action: onPractice },
     { id: 'programming-languages', label: 'Programming Languages', icon: Code2, action: () => setPage('programming-languages') },
     { id: 'progress', label: 'My Progress', icon: BarChart3, action: () => setPage('progress') },
+    { id: 'account', label: 'My Mindbridge', icon: UserRound, action: () => setPage('account') },
     { id: 'subjects', label: 'Subjects', icon: BookOpen, action: () => setPage('subjects') },
     { id: 'settings', label: 'Settings', icon: Settings2, action: () => setPage('settings') },
     { id: 'about', label: 'About', icon: Info, action: () => setPage('about') },
@@ -401,6 +403,7 @@ export default function App() {
     home: 'Home',
     subjects: 'Subjects',
     progress: 'My Progress',
+    account: 'My Mindbridge',
     settings: 'Settings',
     about: 'About',
     practice: 'Practice',
@@ -442,6 +445,7 @@ export default function App() {
       {page === 'programming-languages' && <ProgrammingLanguagesPage onChoose={language => { setSelectedLanguage(language); setPage('language-workspace'); }} onDemoMode={enterDemoMode} />}
       {page === 'language-workspace' && <LanguageWorkspacePage language={selectedLanguage} onBack={openProgrammingHub} />}
       {page === 'progress' && <ProgressPage progress={progress} setPage={setPage} />}
+      {page === 'account' && <AccountHub />}
       {page === 'settings' && <SettingsPage theme={theme} setTheme={setTheme} />}
       {page === 'about' && <AboutPage />}
       <footer className="app-footer"><span>© 2026 Mindbridge</span><span>Teach, Don’t Tell <span className="footer-heart">✦</span></span><span className="api-status"><span className={'api-dot ' + apiMode} /> {apiMode === 'gemini' ? 'AI providers configured' : 'Interactive demo mode'}</span></footer>
