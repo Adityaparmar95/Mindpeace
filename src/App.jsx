@@ -288,7 +288,7 @@ function QuickDoubt({ open, onClose }) {
     if (!question.trim() || loading) return;
     setLoading(true); setResponse(''); setRequestError('');
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 18_000);
+    const timeoutId = setTimeout(() => controller.abort(), 25_000);
     try {
       const res = await fetch('/api/tutor/ask', {
         method: 'POST',
