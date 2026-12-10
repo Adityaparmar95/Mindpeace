@@ -74,9 +74,11 @@ export async function signup(req, res, input) {
     throw accountError('Account creation is temporarily unavailable. Please try again.', 503);
   }
   await createAccountSession(db, user.id, req, res);
-  return await getAccountUser({ headers: { cookie: COOKIE + '=' + encodeURIComponent(cookieValue({ headers: { cookie: res.getHeader('Set-Cookie') } }, COOKIE)) } }, { required: false }).catch(() => ({
-    id: user.id, username, displayName, gmail: null, gmailVerified: false,
-  }));
+  const { data: profile, error: profileError } = await db.from('mindbridge_users')
+    .select('id, username, display_name, gmail_email, gmail_verified, created_at')
+    .eq('id', user.id).single();
+  if (profileError || !profile) throw accountError('Your account was created, but the profile could not be loaded. Please sign in.', 503);
+  return safeUser(profile);
 }
 export async function login(req, res, input) {
   const username = cleanInput(input.username, 24).toLowerCase();

@@ -80,6 +80,13 @@ create table if not exists public.mindbridge_feedback (
 );
 create index if not exists mindbridge_feedback_user_idx on public.mindbridge_feedback(user_id,created_at desc);
 
+
+create table if not exists public.mindbridge_user_progress (
+ user_id uuid primary key references public.mindbridge_users(id) on delete cascade,
+ progress jsonb not null default '{}'::jsonb,
+ updated_at timestamptz not null default now()
+);
+
 create table if not exists public.mindbridge_chat_sessions (
  id uuid primary key default gen_random_uuid(),
  user_id uuid not null references public.mindbridge_users(id) on delete cascade,
@@ -94,7 +101,7 @@ create index if not exists mindbridge_chat_sessions_user_idx on public.mindbridg
 do $$
 declare t text;
 begin
- foreach t in array array['mindbridge_users','mindbridge_auth_sessions','mindbridge_notes','mindbridge_topics','mindbridge_study_logs','mindbridge_mock_tests','mindbridge_feedback','mindbridge_chat_sessions']
+ foreach t in array array['mindbridge_users','mindbridge_auth_sessions','mindbridge_notes','mindbridge_topics','mindbridge_study_logs','mindbridge_mock_tests','mindbridge_feedback','mindbridge_chat_sessions','mindbridge_user_progress']
  loop
   execute format('alter table public.%I enable row level security',t);
   execute format('revoke all on table public.%I from anon, authenticated',t);
