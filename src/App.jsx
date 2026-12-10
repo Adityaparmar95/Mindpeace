@@ -5,7 +5,7 @@ import {
   CircleHelp, Clock3, Code2, Compass, Flame, FlaskConical, GraduationCap,
   Headphones, Home, Lightbulb, LockKeyhole, Menu, MessageCircle, MoreHorizontal,
   PanelLeftClose, Play, Plus, Search, Send, Settings2, ShieldCheck, Sparkles,
-  Target, Trophy, X, Zap, Leaf, Calculator, BookMarked, RotateCcw, Moon, Sun, Info,
+  Target, Trophy, X, Zap, Leaf, Calculator, BookMarked, Database, RotateCcw, Moon, Sun, Info,
 } from 'lucide-react';
 import { subjects, allQuestions } from './data/curriculum.js';
 import RezeChat from './components/RezeChat.jsx';
@@ -14,7 +14,7 @@ import AccountHub from './components/AccountHub.jsx';
 
 const STORAGE_KEY = 'mindbridge-progress-v1';
 
-const defaultProgress = { solvedIds: [], revealedIds: [], attempts: 0, wrongAttempts: 0, hintsUsed: 0, xp: 0, recent: [], streak: 0 };
+const defaultProgress = { solvedIds: [], revealedIds: [], attempts: 0, wrongAttempts: 0, hintsUsed: 0, xp: 0, recent: [], streak: 0, lastStudyDate: null };
 
 const subjectIcons = {
   code: Code2,
@@ -45,7 +45,7 @@ function ProgressBar({ value = 0, color = 'red', height = 7 }) {
   return <div className="progress-track" style={{ height }}><div className={`progress-fill ${color}`} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} /></div>;
 }
 
-function Sidebar({ page, setPage, progress, mobileOpen, closeMobile, onPractice, demoMode }) {
+function Sidebar({ page, setPage, progress, mobileOpen, closeMobile, onPractice }) {
   const nav = [
     { id: 'home', label: 'Home', icon: Home, action: () => setPage('home') },
     { id: 'practice', label: 'Practice', icon: Play, action: onPractice },
@@ -64,7 +64,7 @@ function Sidebar({ page, setPage, progress, mobileOpen, closeMobile, onPractice,
         {nav.map(item => { const Icon = item.icon; const active = page === item.id || (page === 'language-workspace' && item.id === 'programming-languages'); return <button key={item.id} className={`nav-item ${active ? 'active' : ''}`} onClick={() => { item.action?.(); closeMobile(); }}><Icon size={19} /><span>{item.label}</span>{item.id === 'progress' && <span className="nav-count">{progress.solvedIds.length}</span>}</button>; })}
       </nav>
       <div className="sidebar-spacer" />
-      <div className="sidebar-powered"><div className="powered-label">Powered by</div><div className="gemini-mark"><Sparkles size={18} /> <b>Reze AI</b></div><div className="sidebar-credit">Made with <span>♥</span> by <b>Aditya</b></div></div>
+      <div className="sidebar-powered"><div className="powered-label">Powered by</div><div className="gemini-mark"><Sparkles size={18} /> <b>Reze AI</b></div><div className="sidebar-credit">Made with <span>♥</span> by <b>Mindbridge</b></div></div>
     </aside>
   </>;
 }
@@ -91,7 +91,7 @@ function Header({ title, onMenu, theme, setTheme, onPage, onLogin, onSignup }) {
     </div>
   </header>;
 }
-function Dashboard({ progress, onStartTopic, setPage, openDoubt, onOpenProgramming, onDemoMode }) {
+function Dashboard({ progress, onStartTopic, setPage, openDoubt, onOpenProgramming }) {
   const solved = progress.solvedIds.length;
   const total = allQuestions.length;
   const percentage = Math.round((solved / total) * 100);
@@ -124,7 +124,6 @@ function Dashboard({ progress, onStartTopic, setPage, openDoubt, onOpenProgrammi
       <div className="programming-spotlight-icon"><Code2 size={23} /></div>
       <div><span className="section-kicker">YOUR DEVELOPER LAB</span><h2>Build something real with Reze.</h2><p>10 language specialists for code, debugging and concepts.</p></div>
       <button className="programming-spotlight-open" onClick={onOpenProgramming}>Explore workspaces <ArrowRight size={15} /></button>
-      <button className="programming-spotlight-demo" onClick={onDemoMode}><Sparkles size={15} /> Judge demo</button>
     </section>
 
     <section className="subject-showcase panel-glass">
@@ -161,7 +160,7 @@ function Dashboard({ progress, onStartTopic, setPage, openDoubt, onOpenProgrammi
       </div>
     </section>
 
-    <div className="motivation-bar"><span className="quote-symbol">“</span><div><b>Small steps every day lead to big progress.</b><span>— Mindbridge</span></div><div className="quote-credit">Made with <span>♥</span> by Aditya</div></div>
+    <div className="motivation-bar"><span className="quote-symbol">“</span><div><b>Small steps every day lead to big progress.</b><span>— Mindbridge</span></div><div className="quote-credit">Made with <span>♥</span> by Mindbridge</div></div>
     <button className="floating-mascot" onClick={openDoubt} aria-label="Ask Reze for help"><span className="floating-label">Need Help?</span><Mascot mood="idle" /><span className="floating-ping" /></button>
   </div>;
 }
@@ -199,7 +198,16 @@ function SettingsPage({ theme, setTheme }) {
 }
 
 function AboutPage() {
-  return <div className="page-content about-page"><div className="page-intro"><div><div className="eyebrow-line"><span className="eyebrow-dot" /> THE IDEA BEHIND THE PLATFORM</div><h1>About <span>Mindbridge.</span></h1><p>Teach, Don’t Tell.</p></div></div><section className="about-card"><div className="about-brand"><div className="about-mark"><Brain size={32} /></div><div><h2>Mindbridge</h2><span>AI-powered learning companion</span></div></div><p>Mindbridge helps students build understanding by attempting real challenges, making mistakes, receiving progressive hints and reviewing worked explanations when needed. The goal is not to hand over answers — it is to help learners discover how to reach them.</p><div className="about-principles"><div><Target size={19} /><b>Think first</b><span>Start with your own reasoning.</span></div><div><Lightbulb size={19} /><b>Get a hint</b><span>Use small clues to move forward.</span></div><div><GraduationCap size={19} /><b>Understand why</b><span>Learn from the process.</span></div></div><div className="about-credit">Created with <span>♥</span> by <b>Aditya</b></div></section></div>;
+  const [architectureOpen, setArchitectureOpen] = useState(false);
+  const stages = [
+    { icon: Code2, title: 'React frontend', detail: 'Responsive learning UI, language studios, Reze chat and account workspace.' },
+    { icon: ShieldCheck, title: 'Authenticated REST APIs', detail: 'HttpOnly signed sessions, origin checks, rate limits and user-scoped endpoints.' },
+    { icon: Sparkles, title: 'Reze multi-model engine', detail: 'Streaming generation, bounded retries and provider failover across configured AI services.' },
+    { icon: Database, title: 'Cloud Postgres', detail: 'Supabase persistence for accounts, notes, topics, study logs, tests and feedback.' },
+  ];
+  return <div className="page-content about-page"><div className="page-intro"><div><div className="eyebrow-line"><span className="eyebrow-dot" /> THE IDEA BEHIND THE PLATFORM</div><h1>About <span>Mindbridge.</span></h1><p>Teach, Don’t Tell.</p></div></div><section className="about-card"><div className="about-brand"><div className="about-mark"><Brain size={32} /></div><div><h2>Mindbridge</h2><span>AI-powered learning companion</span></div></div><p>Mindbridge helps students build understanding by attempting real challenges, making mistakes, receiving progressive hints and reviewing worked explanations when needed. The goal is not to hand over answers — it is to help learners discover how to reach them.</p><div className="about-principles"><div><Target size={19} /><b>Think first</b><span>Start with your own reasoning.</span></div><div><Lightbulb size={19} /><b>Get a hint</b><span>Use small clues to move forward.</span></div><div><GraduationCap size={19} /><b>Understand why</b><span>Learn from the process.</span></div></div><div className="about-credit">Created with <span>♥</span> by <b>Mindbridge</b></div><button type="button" className="panel-primary architecture-open-button" onClick={() => setArchitectureOpen(true)}><Code2 size={16}/> Architecture <ArrowRight size={15}/></button></section>
+    {architectureOpen && <div className="modal-backdrop architecture-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setArchitectureOpen(false); }}><section className="architecture-modal" role="dialog" aria-modal="true" aria-labelledby="architecture-title"><div className="architecture-modal-head"><div><span className="section-kicker">SYSTEM DESIGN · FULL-STACK PIPELINE</span><h2 id="architecture-title">How Mindbridge Works Under the Hood</h2><p>From the learner’s device to the AI engine and persistent cloud data.</p></div><button className="icon-button" onClick={() => setArchitectureOpen(false)} aria-label="Close architecture"><X size={18}/></button></div><div className="architecture-flow">{stages.map((stage,index)=>{const Icon=stage.icon;return <div className="architecture-stage-wrap" key={stage.title}><article className="architecture-stage"><div className="architecture-stage-icon"><Icon size={22}/></div><div><span>0{index+1} / LAYER</span><h3>{stage.title}</h3><p>{stage.detail}</p></div></article>{index<stages.length-1&&<div className="architecture-connector"><ArrowDownRight size={18}/></div>}</div>;})}</div><div className="architecture-modal-foot"><ShieldCheck size={15}/> Secrets stay server-side. Account records are scoped to the authenticated user.</div></section></div>}
+  </div>;
 }
 
 function TutorModal({ practice, onClose, onNext, onSolved, progress, open, revealAfter }) {
@@ -323,9 +331,8 @@ export default function App() {
   const [practice, setPractice] = useState(null);
   const [doubtOpen, setDoubtOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [apiMode, setApiMode] = useState('demo');
+  const [apiMode, setApiMode] = useState('checking');
   const [revealAfter, setRevealAfter] = useState(3);
-  const [demoMode, setDemoMode] = useState(false);
   const [accountAuthMode, setAccountAuthMode] = useState('login');
   const [selectedLanguage, setSelectedLanguage] = useState(null);
   const [theme, setTheme] = useState(() => {
@@ -342,9 +349,9 @@ export default function App() {
       if (data.progress) setProgress({ ...defaultProgress, ...data.progress });
     }).catch(() => {});
     fetch('/api/health').then(res => res.json()).then(data => {
-      setApiMode(data.aiConfigured ? 'gemini' : 'demo');
+      setApiMode(data.aiConfigured ? 'ready' : 'offline');
       setRevealAfter(Math.max(3, Math.min(5, Number(data.revealAfter) || 3)));
-    }).catch(() => setApiMode('demo'));
+    }).catch(() => setApiMode('offline'));
     loadProgress();
     window.addEventListener('mindbridge-account-changed', loadProgress);
     return () => window.removeEventListener('mindbridge-account-changed', loadProgress);
@@ -353,13 +360,12 @@ export default function App() {
   function persistProgress(next) {
     setProgress(next);
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch {}
-    if (!demoMode) {
-      fetch('/api/progress', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(next),
-      }).catch(() => {});
-    }
+    fetch('/api/progress', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(next),
+    }).catch(() => {});
   }
 
   function startTopic(subject, topic) {
@@ -369,20 +375,6 @@ export default function App() {
   function openProgrammingHub() {
     setSelectedLanguage(null);
     setPage('programming-languages');
-  }
-
-  function enterDemoMode() {
-    setDemoMode(true);
-    setSelectedLanguage(null);
-    setPractice(null);
-    setDoubtOpen(false);
-    setPage('programming-languages');
-  }
-
-  function exitDemoMode() {
-    setDemoMode(false);
-    setSelectedLanguage(null);
-    setPage('home');
   }
 
   function recordQuestion(question, attempts, wasRevealed = false) {
@@ -431,7 +423,6 @@ export default function App() {
       progress={progress}
       mobileOpen={mobileOpen}
       closeMobile={() => setMobileOpen(false)}
-      demoMode={demoMode}
       onPractice={() => { setPage('practice'); startTopic(subjects[0], subjects[0].topics[0]); }}
     />
     <main className="main-area">
@@ -451,16 +442,16 @@ export default function App() {
         setPage={setPage}
         openDoubt={() => setDoubtOpen(true)}
         onOpenProgramming={openProgrammingHub}
-        onDemoMode={enterDemoMode}
+       
       />}
       {(page === 'subjects' || page === 'practice') && <SubjectsPage progress={progress} onStartTopic={startTopic} />}
-      {page === 'programming-languages' && <ProgrammingLanguagesPage onChoose={language => { setSelectedLanguage(language); setPage('language-workspace'); }} onDemoMode={enterDemoMode} />}
+      {page === 'programming-languages' && <ProgrammingLanguagesPage onChoose={language => { setSelectedLanguage(language); setPage('language-workspace'); }} />}
       {page === 'language-workspace' && <LanguageWorkspacePage language={selectedLanguage} onBack={openProgrammingHub} />}
       {page === 'progress' && <ProgressPage progress={progress} setPage={setPage} />}
       {page === 'account' && <AccountHub initialMode={accountAuthMode} />}
       {page === 'settings' && <SettingsPage theme={theme} setTheme={setTheme} />}
       {page === 'about' && <AboutPage />}
-      <footer className="app-footer"><span>© 2026 Mindbridge</span><span>Teach, Don’t Tell <span className="footer-heart">✦</span></span><span className="api-status"><span className={'api-dot ' + apiMode} /> {apiMode === 'gemini' ? 'AI providers configured' : 'Interactive demo mode'}</span></footer>
+      <footer className="app-footer"><span>© 2026 Mindbridge</span><span>Teach, Don’t Tell <span className="footer-heart">✦</span></span><span className="api-status"><span className={'api-dot ' + apiMode} /> {apiMode === 'ready' ? 'AI providers configured' : apiMode === 'checking' ? 'Checking AI services' : 'AI service unavailable'}</span></footer>
     </main>
     {practice && <TutorModal key={practice.key} practice={practice} onClose={() => setPractice(null)} onSolved={recordQuestion} progress={progress} revealAfter={revealAfter} open />}
     <QuickDoubt open={doubtOpen} onClose={() => setDoubtOpen(false)} />

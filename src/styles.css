@@ -920,3 +920,38 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .feedback-submit-action{border:1px solid var(--accent);background:var(--accent);color:white;}
 @media(max-width:950px){.feedback-premium-layout{grid-template-columns:1fr;}}
 @media(max-width:620px){.topbar-auth-actions{gap:5px;}.topbar-auth-actions button{height:31px;padding:0 9px;font-size:8px;}.feedback-input-pair{grid-template-columns:1fr;}.feedback-choice-row{grid-template-columns:1fr;}.creator-connect-card,.direct-feedback-card{padding:15px;}.creator-social-card{gap:9px;padding:10px;}.creator-social-icon{width:37px;height:37px;flex-basis:37px;}.feedback-form-actions>*{flex:1;}.feedback-form-actions a{white-space:nowrap;}}
+
+
+/* Hackathon architecture modal and Bug Hunt mode */
+.language-mode-toggle button.bug-hunt-mode.selected{border-color:rgba(173,111,226,.55);background:rgba(173,111,226,.12);box-shadow:inset 3px 0 #ad6fe2;}
+.architecture-open-button{display:inline-flex;align-items:center;gap:9px;margin-top:20px;padding:11px 15px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-size:10px;font-weight:900;cursor:pointer;}
+.architecture-backdrop{z-index:120;display:grid;place-items:center;padding:18px;overflow-y:auto;}
+.architecture-modal{width:min(720px,100%);max-height:min(88vh,850px);overflow-y:auto;padding:22px;border:1px solid var(--line);border-radius:20px;background:var(--panel);box-shadow:0 28px 90px rgba(12,20,40,.28);}
+.architecture-modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;margin-bottom:20px;}
+.architecture-modal-head h2{margin:6px 0;font:800 clamp(20px,3vw,27px) 'Manrope',sans-serif;color:var(--text);}
+.architecture-modal-head p{margin:0;color:var(--muted);font-size:10px;line-height:1.7;}
+.architecture-flow{display:grid;gap:0;}
+.architecture-stage{display:flex;align-items:flex-start;gap:14px;padding:15px;border:1px solid var(--line);border-radius:13px;background:var(--glass);}
+.architecture-stage-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:12px;background:rgba(235,83,108,.1);color:var(--accent);}
+.architecture-stage span{font-size:7px;font-weight:900;letter-spacing:1.2px;color:var(--soft);}
+.architecture-stage h3{margin:3px 0 5px;color:var(--text);font:800 13px 'Manrope',sans-serif;}
+.architecture-stage p{margin:0;color:var(--muted);font-size:9px;line-height:1.7;}
+.architecture-connector{height:25px;display:flex;align-items:center;padding-left:27px;color:var(--accent);}
+.architecture-modal-foot{display:flex;align-items:center;gap:8px;margin-top:17px;padding:11px 13px;border-radius:10px;background:var(--glass);color:var(--muted);font-size:9px;line-height:1.6;}
+.architecture-modal-foot svg{flex:0 0 auto;color:var(--accent);}
+@media(max-width:560px){.architecture-modal{padding:16px;}.architecture-stage{padding:12px;gap:10px;}.architecture-stage-icon{width:36px;height:36px;flex-basis:36px;}}
+
+.account-gmail-link{display:grid;gap:8px;margin-top:10px;max-width:440px;}
+.account-gmail-link>b{font-size:9px;color:var(--text);}
+.account-gmail-link form{display:flex;gap:7px;flex-wrap:wrap;}
+.account-gmail-link input{min-width:0;flex:1;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--text);font-size:9px;}
+.account-gmail-link button{padding:8px 11px;border:1px solid var(--accent);border-radius:8px;background:var(--accent);color:#fff;font-size:8px;font-weight:900;}
+.account-gmail-link p{display:flex;align-items:center;gap:6px;margin:0;color:var(--success,var(--accent));font-size:9px;}
+.account-gmail-link small{color:var(--muted);font-size:8px;line-height:1.6;}
+
+.account-test-timer{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--muted);font-size:9px;}
+.account-test-timer b{font-variant-numeric:tabular-nums;color:var(--text);font-size:13px;}
+.account-test-timer svg{color:var(--accent);}
+.account-test-timer span{margin-left:auto;}
+.account-notes-layout .account-panel-heading{flex-wrap:wrap;}
+@media(max-width:560px){.account-test-timer{top:0;}.account-test-timer span{font-size:8px;}}

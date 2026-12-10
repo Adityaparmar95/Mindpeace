@@ -25,6 +25,7 @@ export default function RezeChat({
   placeholder = 'Message Reze…',
   welcome = 'Hi! I’m Reze. Share what you’re working on and we’ll make progress together.',
   compact = false,
+  autoStartPrompt = '',
 }) {
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState('');
@@ -32,10 +33,14 @@ export default function RezeChat({
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [accountUser, setAccountUser] = useState(null);
+  const [authLoaded, setAuthLoaded] = useState(false);
+  const [chatSessionId, setChatSessionId] = useState('');
   const [savedNotes, setSavedNotes] = useState({});
   const endRef = useRef(null);
   const textareaRef = useRef(null);
   const abortRef = useRef(null);
+  const autoStartedRef = useRef('');
+  const bugHuntIdRef = useRef('');
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -43,7 +48,25 @@ export default function RezeChat({
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  useEffect(() => { fetch('/api/auth/me').then(response => response.json()).then(data => setAccountUser(data.user || null)).catch(() => setAccountUser(null)); }, []);
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const meResponse = await fetch('/api/auth/me', { credentials: 'same-origin' });
+      const me = await meResponse.json().catch(() => ({}));
+      if (!active) return;
+      setAccountUser(me.user || null);
+      if (me.user) {
+        const savedResponse = await fetch('/api/chat', { credentials: 'same-origin' });
+        const saved = await savedResponse.json().catch(() => ({}));
+        if (active && saved.session) {
+          setChatSessionId(saved.session.id || '');
+          setMessages(Array.isArray(saved.session.messages) ? saved.session.messages : []);
+        }
+      }
+      if (active) setAuthLoaded(true);
+    })().catch(() => { if (active) { setAccountUser(null); setAuthLoaded(true); } });
+    return () => { active = false; };
+  }, []);
 
   async function saveResponseAsNote(message, index) {
     if (!accountUser || !message.content || savedNotes[index]) return;
@@ -73,7 +96,7 @@ export default function RezeChat({
     const controller = new AbortController();
     abortRef.current = controller;
     try {
-      const response = await fetch('/api/tutor/stream', {
+      const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
         body: JSON.stringify({
@@ -81,6 +104,8 @@ export default function RezeChat({
           language,
           mode,
           messages: conversation,
+          chatSessionId,
+          bugHuntId: mode === 'bug-hunt' ? bugHuntIdRef.current : '',
         }),
         signal: controller.signal,
       });
@@ -99,7 +124,12 @@ export default function RezeChat({
       const applyFrame = frame => {
         const parsed = parseSseFrame(frame);
         if (!parsed) return;
-        if (parsed.event === 'token' && typeof parsed.payload.text === 'string') {
+        if (parsed.event === 'session' && typeof parsed.payload.id === 'string') {
+          setChatSessionId(parsed.payload.id);
+        } else if (parsed.event === 'xp-awarded') {
+          window.dispatchEvent(new Event('mindbridge-account-changed'));
+          setStatus('Bug Hunt complete · +50 XP');
+        } else if (parsed.event === 'token' && typeof parsed.payload.text === 'string') {
           receivedText = true;
           setStatus('');
           setMessages(previous => {
@@ -150,6 +180,18 @@ export default function RezeChat({
       abortRef.current = null;
     }
   }
+
+  useEffect(() => {
+    if (!authLoaded) return;
+    if (!autoStartPrompt) {
+      autoStartedRef.current = '';
+      return;
+    }
+    if (autoStartedRef.current === autoStartPrompt) return;
+    autoStartedRef.current = autoStartPrompt;
+    bugHuntIdRef.current = window.crypto?.randomUUID?.() || (Date.now().toString(36) + Math.random().toString(36).slice(2));
+    sendMessage(autoStartPrompt);
+  }, [autoStartPrompt, authLoaded]);
 
   function submit(event) {
     event?.preventDefault?.();

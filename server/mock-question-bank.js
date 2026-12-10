@@ -24,7 +24,7 @@ export function getMockQuestions(topic,count){
 export function gradeMockTest(ids,answers){
  const selected=ids.map(id=>bank.find(q=>q.id===id));
  if(!ids.length||selected.some(q=>!q))return null;
- const details=selected.map((q,i)=>({id:q.id,correct:Number(answers?.[q.id])===q.answer,correctAnswer:q.answer,explanation:q.explanation}));
+ const details=selected.map((q,i)=>({id:q.id,topic:q.topic,correct:Number(answers?.[q.id])===q.answer,correctAnswer:q.answer,explanation:q.explanation}));
  const correctCount=details.filter(x=>x.correct).length;
  return {correctCount,questionCount:details.length,accuracy:Math.round(correctCount/details.length*100),details};
 }
