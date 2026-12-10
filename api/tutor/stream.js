@@ -1,5 +1,5 @@
 import {
-  enforceCloudRateLimit, getCloudDatabase, getCloudSessionId, sendMethodNotAllowed,
+  cleanInput, enforceCloudRateLimit, getCloudDatabase, getCloudSessionId, sendMethodNotAllowed,
 } from '../../server/cloud-store.js';
 import { getAccountUser } from '../../server/account-auth.js';
 import { streamRezeResponse } from '../../server/reze-engine.js';
@@ -181,6 +181,19 @@ export default async function handler(req, res) {
         updated_at: new Date().toISOString(),
       }).eq('id', chatId).eq('user_id', account.id);
       if (error) console.error('[mindbridge-chat] Could not persist completed conversation:', error.message);
+    }
+
+    const scoreMatch = assistantText.match(/\\b(?:score|grade)\\b[\\s\\S]{0,80}\\b(\\d{1,3})\\s*\\/\\s*100\\b/i);
+    const challengeId = cleanInput(input.bugHuntId, 100);
+    if (account && input.mode === 'bug-hunt' && challengeId
+      && conversation.filter(item => item.role === 'user').length >= 2 && scoreMatch) {
+      const { data: awarded, error: awardError } = await db.rpc('mindbridge_award_bug_hunt_xp', {
+        p_user_id: account.id,
+        p_challenge_id: challengeId,
+        p_score: Math.min(100, Number(scoreMatch[1])),
+      });
+      if (awardError) console.error('[mindbridge-bug-hunt] XP award failed:', awardError.message);
+      else if (awarded === true && !clientClosed && !res.writableEnded) sendEvent(res, 'xp-awarded', { amount: 50 });
     }
     if (!clientClosed && !res.writableEnded) res.end();
   } catch (error) {
