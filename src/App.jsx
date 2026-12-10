@@ -302,31 +302,57 @@ function renderTutorOutput(value) {
 function QuickDoubt({ open, onClose }) {
   const [subject, setSubject] = useState('Mathematics');
   const [question, setQuestion] = useState('');
-  const [response, setResponse] = useState('');
+  const [draft, setDraft] = useState('');
+  const [messages, setMessages] = useState([]);
   const [requestError, setRequestError] = useState('');
   const [loading, setLoading] = useState(false);
+  const chatEndRef = useRef(null);
 
   useEffect(() => {
-    if (open) { setQuestion(''); setResponse(''); setRequestError(''); setLoading(false); }
+    if (open) {
+      setQuestion('');
+      setDraft('');
+      setMessages([]);
+      setRequestError('');
+      setLoading(false);
+    }
   }, [open]);
 
+  useEffect(() => {
+    if (open) chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [messages, loading, requestError, open]);
+
   async function ask() {
-    if (!question.trim() || loading) return;
-    setLoading(true); setResponse(''); setRequestError('');
+    const text = (messages.length ? draft : question).trim();
+    if (!text || loading) return;
+
+    const previousMessages = messages;
+    setMessages(prev => [...prev, { role: 'user', content: text }]);
+    setQuestion('');
+    setDraft('');
+    setLoading(true);
+    setRequestError('');
+
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 25_000);
     try {
       const res = await fetch('/api/tutor/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ subject, question: question.trim() }),
+        body: JSON.stringify({
+          subject,
+          question: text,
+          history: previousMessages.map(message => ({
+            role: message.role,
+            content: message.content,
+          })),
+        }),
         signal: controller.signal,
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || ('Tutor API returned HTTP ' + res.status + '.'));
       if (!data.guidance) throw new Error('The tutor API returned an empty response. Please try again.');
-      setResponse(data.guidance);
-      if (data.warning) setRequestError(data.warning);
+      setMessages(prev => [...prev, { role: 'assistant', content: data.guidance }]);
     } catch (error) {
       const message = error?.name === 'AbortError'
         ? 'The request timed out while waiting for the tutor service. Please try again.'
@@ -339,7 +365,67 @@ function QuickDoubt({ open, onClose }) {
   }
 
   if (!open) return null;
-  return <div className="modal-backdrop doubt-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}><section className="doubt-modal" role="dialog" aria-modal="true" aria-label="Ask Reze"><div className="doubt-header"><div className="doubt-header-mascot"><Mascot mood="greeting" /></div><div><div className="section-kicker">YOUR AI STUDY COMPANION</div><h2>What are you stuck on?</h2><p>Tell me where it gets confusing. We'll work it out together.</p></div><button className="icon-button" onClick={onClose}><X size={19} /></button></div><label className="form-label">SUBJECT<select value={subject} onChange={e => setSubject(e.target.value)}>{subjects.map(s => <option key={s.id}>{s.name}</option>)}</select></label><label className="form-label">YOUR QUESTION<textarea value={question} onChange={e => setQuestion(e.target.value)} placeholder="Paste a question, describe an error, or explain what you don't understand…" rows={4} /></label><div className="doubt-modal-footer"><span><ShieldCheck size={13} /> Reze guides — she doesn't do the work for you.</span><button className="primary-button" onClick={ask} disabled={!question.trim() || loading}>{loading ? 'Thinking…' : 'Ask Reze'} <ArrowRight size={15} /></button></div>{(response || requestError || loading) && <section className="doubt-response terminal-panel" aria-live="polite"><div className="terminal-topbar"><div className="terminal-lights"><i /><i /><i /></div><span>REZE OUTPUT</span><span className="terminal-state">{loading ? 'GENERATING' : requestError && !response ? 'ERROR' : 'COMPLETE'}</span></div><div className="terminal-content">{loading ? <div className="terminal-loading"><span /><span /><span /> Reze is preparing your answer…</div> : response ? <>{renderTutorOutput(response)}</> : null}{requestError && <p className="terminal-error" role="alert">{requestError}</p>}</div></section>}</section></div>;
+  const hasConversation = messages.length > 0;
+  return <div className="modal-backdrop doubt-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+    <section className="doubt-modal" role="dialog" aria-modal="true" aria-label="Chat with Reze">
+      <div className="doubt-header">
+        <div className="doubt-header-mascot"><Mascot mood="greeting" /></div>
+        <div>
+          <div className="section-kicker">YOUR AI STUDY COMPANION</div>
+          <h2>{hasConversation ? 'Chat with Reze' : 'What are you stuck on?'}</h2>
+          <p>{hasConversation ? 'Keep the conversation going. Ask a follow-up whenever you need.' : "Tell me where it gets confusing. We'll work it out together."}</p>
+        </div>
+        <button className="icon-button" onClick={onClose} aria-label="Close tutor"><X size={19} /></button>
+      </div>
+
+      <label className="form-label">SUBJECT
+        <select value={subject} onChange={e => setSubject(e.target.value)}>{subjects.map(s => <option key={s.id}>{s.name}</option>)}</select>
+      </label>
+
+      {!hasConversation ? <>
+        <label className="form-label">YOUR QUESTION
+          <textarea value={question} onChange={e => setQuestion(e.target.value)} placeholder="Paste a question, describe an error, or explain what you don't understand…" rows={4} />
+        </label>
+        <div className="doubt-modal-footer">
+          <span><ShieldCheck size={13} /> Reze can explain concepts, solve examples and help debug code.</span>
+          <button className="primary-button" onClick={ask} disabled={!question.trim() || loading}>{loading ? 'Thinking…' : 'Ask Reze'} <ArrowRight size={15} /></button>
+        </div>
+      </> : <>
+        <div className="quick-chat-thread" role="log" aria-live="polite" aria-label="Conversation with Reze">
+          {messages.map((message, index) => message.role === 'user'
+            ? <div className="quick-chat-user-row" key={index}><div className="quick-chat-user-bubble">{message.content}</div></div>
+            : <div className="quick-chat-assistant-row" key={index}>
+                <div className="quick-chat-assistant-label"><Mascot mood="encourage" /><div><b>Reze</b><span>Study companion</span></div></div>
+                <section className="terminal-panel">
+                  <div className="terminal-topbar"><div className="terminal-lights"><i /><i /><i /></div><span>REZE OUTPUT</span><span className="terminal-state">COMPLETE</span></div>
+                  <div className="terminal-content">{renderTutorOutput(message.content)}</div>
+                </section>
+              </div>
+          )}
+          {loading && <div className="quick-chat-assistant-row">
+            <div className="quick-chat-assistant-label"><Mascot mood="thinking" /><div><b>Reze</b><span>Thinking</span></div></div>
+            <section className="terminal-panel"><div className="terminal-topbar"><div className="terminal-lights"><i /><i /><i /></div><span>REZE OUTPUT</span><span className="terminal-state">GENERATING</span></div><div className="terminal-content"><div className="terminal-loading"><span /><span /><span /> Reze is preparing your answer…</div></div></section>
+          </div>}
+          {requestError && <p className="terminal-error quick-chat-error" role="alert">{requestError}</p>}
+          <div ref={chatEndRef} />
+        </div>
+
+        <div className="quick-chat-composer">
+          <textarea
+            value={draft}
+            onChange={e => setDraft(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(); } }}
+            placeholder="Message Reze… Ask a follow-up or change the question."
+            rows={2}
+            disabled={loading}
+            aria-label="Message Reze"
+          />
+          <button className="quick-chat-send" onClick={ask} disabled={!draft.trim() || loading} aria-label="Send message"><Send size={17} /></button>
+          <span className="quick-chat-composer-hint">Enter to send · Shift + Enter for a new line</span>
+        </div>
+      </>}
+    </section>
+  </div>;
 }
 export default function App() {
   const [page, setPage] = useState('home');
