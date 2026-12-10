@@ -40,7 +40,7 @@ export default function RezeChat({
   const textareaRef = useRef(null);
   const abortRef = useRef(null);
   const autoStartedRef = useRef('');
-  const bugHuntAwardedRef = useRef(false);
+  const bugHuntIdRef = useRef('');
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -125,6 +125,9 @@ export default function RezeChat({
         if (!parsed) return;
         if (parsed.event === 'session' && typeof parsed.payload.id === 'string') {
           setChatSessionId(parsed.payload.id);
+        } else if (parsed.event === 'xp-awarded') {
+          window.dispatchEvent(new Event('mindbridge-account-changed'));
+          setStatus('Bug Hunt complete · +50 XP');
         } else if (parsed.event === 'token' && typeof parsed.payload.text === 'string') {
           receivedText = true;
           assistantResponseText += parsed.payload.text;
@@ -156,17 +159,6 @@ export default function RezeChat({
       }
       if (buffer.trim()) applyFrame(buffer);
       if (!receivedText) throw new Error('Reze did not receive a complete answer. Please send that again.');
-      if (mode === 'bug-hunt' && conversation.filter(item => item.role === 'user').length >= 2 && /\b(?:score|grade)\b[\s\S]{0,80}\b\d{1,3}\s*\/\s*100\b/i.test(assistantResponseText) && !bugHuntAwardedRef.current && accountUser) {
-        bugHuntAwardedRef.current = true;
-        try {
-          const saved = await fetch('/api/progress', { credentials: 'same-origin' }).then(r => r.json());
-          if (saved.progress) {
-            const nextProgress = { ...saved.progress, xp: Math.min(1000000, Number(saved.progress.xp || 0) + 50) };
-            await fetch('/api/progress', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(nextProgress) });
-            window.dispatchEvent(new Event('mindbridge-account-changed'));
-          }
-        } catch (xpError) { console.warn('[mindbridge] Bug Hunt XP could not be synced.', xpError); }
-      }
       setMessages(previous => previous.map((message, index) => index === previous.length - 1
         ? { ...message, streaming: false }
         : message));
@@ -197,7 +189,7 @@ export default function RezeChat({
     }
     if (autoStartedRef.current === autoStartPrompt) return;
     autoStartedRef.current = autoStartPrompt;
-    bugHuntAwardedRef.current = false;
+    bugHuntIdRef.current = window.crypto?.randomUUID?.() || (Date.now().toString(36) + Math.random().toString(36).slice(2));
     sendMessage(autoStartPrompt);
   }, [autoStartPrompt, authLoaded]);
 
