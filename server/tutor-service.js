@@ -137,23 +137,34 @@ export async function answerGeneralTutorQuestion({ subject, question, history = 
   const recentHistory = Array.isArray(history)
     ? history.slice(-8).map(message => {
         const role = message?.role === 'assistant' ? 'Reze' : 'Student';
-        const content = cleanInput(message?.content, 1400);
-        return content ? \`\${role}: \${content}\` : '';
-      }).filter(Boolean).join('\\n')
+        const content = cleanInput(message?.content, 3000);
+        return content ? role + ': ' + content : '';
+      }).filter(Boolean).join('\n')
     : '';
   const conversationPrompt = recentHistory
-    ? \`Recent conversation:\\n\${recentHistory}\\n\\nLatest student message:\\n\${cleanQuestion}\`
-    : \`Student question:\\n\${cleanQuestion}\`;
+    ? 'Recent conversation:\n' + recentHistory + '\n\nLatest student message:\n' + cleanQuestion
+    : 'Student question:\n' + cleanQuestion;
 
   if (GEMINI_API_KEY()) {
     try {
-      const system = \`You are Reze, a friendly and capable AI study assistant inside Mindbridge. Maintain a natural multi-turn conversation and use the previous messages to understand follow-up questions, references such as "that code", and requests to clarify or modify an earlier answer. Answer the learner's actual question directly and completely; do not withhold the answer or give only a hint. For programming requests, provide a complete, runnable solution in a fenced Markdown code block with the correct language label, then explain the important lines and how to run it. For Java, include the class and main method and any required filename note. For debugging, identify the likely cause, show corrected code when enough context is available, and clearly state assumptions when code is missing. For maths and science, show the answer with clear step-by-step working and units where relevant. Use concise headings and readable formatting. Keep the tone encouraging and age-appropriate. You may ask one natural follow-up question when it helps continue the learning conversation, but never make the answer conditional on the learner guessing. Return JSON with a single key called guidance containing the full answer in Markdown.\`;
-      const output = await geminiGenerate(system, \`Subject: \${cleanInput(subject, 80) || 'General'}\\n\${conversationPrompt}\`, 512, {
+      const system = [
+        'You are Reze, a friendly and capable AI study assistant inside Mindbridge.',
+        'Maintain a natural multi-turn conversation and use previous messages to understand follow-up questions, references such as that code, and requests to clarify or modify an earlier answer.',
+        'Answer the learner\'s actual question directly and completely; do not withhold the answer or give only a hint.',
+        'For programming requests, provide a complete, runnable solution in a fenced Markdown code block with the correct language label, then explain important lines and how to run it.',
+        'For Java, include the class and main method and any required filename note.',
+        'For debugging, identify the likely cause, show corrected code when enough context is available, and clearly state assumptions when code is missing.',
+        'For maths and science, show the answer with clear step-by-step working and units where relevant.',
+        'Use concise headings and readable formatting. Keep the tone encouraging and age-appropriate.',
+        'You may ask one natural follow-up question when it helps continue the learning conversation, but never make the answer conditional on the learner guessing.',
+        'Return JSON with a single key called guidance containing the full answer in Markdown.'
+      ].join(' ');
+      const output = await geminiGenerate(system, 'Subject: ' + (cleanInput(subject, 80) || 'General') + '\n' + conversationPrompt, 512, {
         type: 'OBJECT',
         properties: { guidance: { type: 'STRING' } },
         required: ['guidance'],
       });
-      return { mode: 'gemini', guidance: cleanInput(output?.guidance, 900) || 'Could you send that question once more? I could not prepare a complete response.' };
+      return { mode: 'gemini', guidance: cleanInput(output?.guidance, 4000) || 'Could you send that question once more? I could not prepare a complete response.' };
     } catch (error) {
       console.error('[mindbridge] Gemini tutor request failed:', error?.message || error);
       const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError';
@@ -166,6 +177,6 @@ export async function answerGeneralTutorQuestion({ subject, question, history = 
   }
   return {
     mode: 'demo',
-    guidance: \`Let's work through this together. I can help with \${cleanInput(subject, 80) || 'this subject'}. Please check that the Gemini connection is configured so I can give you a full, question-specific answer.\`,
+    guidance: 'The Gemini connection is not configured, so I cannot give you a reliable question-specific answer right now. Please check the AI connection and try again.',
   };
 }
