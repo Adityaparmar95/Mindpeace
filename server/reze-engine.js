@@ -144,10 +144,13 @@ function makeContinuationMessages(messages, continuation) {
   ];
 }
 
-async function startProviderStream(plan, systemPrompt, messages, continuation = '') {
+async function startProviderStream(plan, systemPrompt, messages, continuation = '', parentSignal) {
   const controller = new AbortController();
+  const abortFromParent = () => controller.abort(parentSignal?.reason);
+  if (parentSignal?.aborted) abortFromParent();
+  else parentSignal?.addEventListener('abort', abortFromParent, { once: true });
   let gotFirstToken = false;
-  const firstTokenTimeout = Number(env('AI_FIRST_TOKEN_TIMEOUT_MS', '6500'));
+  const firstTokenTimeout = Number(env('AI_FIRST_TOKEN_TIMEOUT_MS', '4000'));
   const firstTokenTimer = setTimeout(() => {
     if (!gotFirstToken) controller.abort(new Error('Provider first-token timeout.'));
   }, Math.max(2500, Math.min(9000, firstTokenTimeout)));
@@ -202,10 +205,11 @@ async function startProviderStream(plan, systemPrompt, messages, continuation = 
         yield token;
       }
     }
-    return { tokens: guardedTokens(), cleanup: () => { clearTimeout(firstTokenTimer); controller.abort(); } };
+    return { tokens: guardedTokens(), cleanup: () => { clearTimeout(firstTokenTimer); controller.abort(); parentSignal?.removeEventListener('abort', abortFromParent); } };
   } catch (error) {
     clearTimeout(firstTokenTimer);
     controller.abort();
+    parentSignal?.removeEventListener('abort', abortFromParent);
     throw error;
   }
 }
@@ -271,7 +275,7 @@ export function getRezeProviderStatus() {
   };
 }
 
-export async function* streamRezeResponse({ subject, language, mode, messages }) {
+export async function* streamRezeResponse({ subject, language, mode, messages, signal }) {
   const conversation = normaliseMessages(messages);
   if (!conversation.length || conversation[conversation.length - 1].role !== 'user') {
     const error = new Error('A user message is required.');
@@ -289,7 +293,7 @@ export async function* streamRezeResponse({ subject, language, mode, messages })
       let stream;
       try {
         if (index > 0 || attempt > 0) yield { type: 'status', message: 'Reze is finding the best way to finish your answer…' };
-        stream = await startProviderStream(plan, systemPrompt, conversation, partial);
+        stream = await startProviderStream(plan, systemPrompt, conversation, partial, signal);
         let providerText = '';
         for await (const token of stream.tokens) {
           providerText += token;
@@ -305,6 +309,7 @@ export async function* streamRezeResponse({ subject, language, mode, messages })
         throw new Error('The model returned an empty response.');
       } catch (error) {
         stream?.cleanup?.();
+        if (signal?.aborted) return;
         const retry = isRetryable(error) && attempt + 1 < plan.attempts;
         if (retry) {
           const delay = Math.min(1200, 300 * (2 ** attempt));
@@ -318,6 +323,8 @@ export async function* streamRezeResponse({ subject, language, mode, messages })
       }
     }
   }
+
+  if (signal?.aborted) return;
 
   if (!hasYielded && partial.length === 0) {
     const fallback = builtInResponse({ language, messages: conversation });
