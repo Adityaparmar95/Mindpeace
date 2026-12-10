@@ -107,8 +107,9 @@ export function sendMethodNotAllowed(res, allowed) {
 export function sendApiError(res, error) {
   console.error('[mindbridge-api]', error?.message || error);
   const status = Number(error?.statusCode) || 500;
-  const message = status === 503
-    ? error.message
+  // Return a bounded diagnostic, never request headers or environment variables.
+  const message = error?.message
+    ? String(error.message).slice(0, 320)
     : 'The cloud tutor service could not complete that request. Please try again in a moment.';
   return res.status(status).json({ error: message });
 }
