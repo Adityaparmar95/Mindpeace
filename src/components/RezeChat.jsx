@@ -32,7 +32,8 @@ export default function RezeChat({
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
-  const [accountUser, setAccountUser] = useState(null);\n  const [chatSessionId, setChatSessionId] = useState('');
+  const [accountUser, setAccountUser] = useState(null);
+  const [chatSessionId, setChatSessionId] = useState('');
   const [savedNotes, setSavedNotes] = useState({});
   const endRef = useRef(null);
   const textareaRef = useRef(null);
