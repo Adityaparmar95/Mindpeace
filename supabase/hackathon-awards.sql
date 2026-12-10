@@ -40,13 +40,13 @@ begin
     return false;
   end if;
 
-  insert into public.mindbridge_user_progress(user_id, progress, updated_at)
+  insert into public.mindbridge_user_progress as existing(user_id, progress, updated_at)
   values (p_user_id, jsonb_build_object('xp', 50), now())
   on conflict (user_id) do update
     set progress = jsonb_set(
-      coalesce(public.mindbridge_user_progress.progress, '{}'::jsonb),
+      coalesce(existing.progress, '{}'::jsonb),
       '{xp}',
-      to_jsonb(coalesce(nullif(public.mindbridge_user_progress.progress ->> 'xp', '')::integer, 0) + 50),
+      to_jsonb(coalesce(nullif(existing.progress ->> 'xp', '')::integer, 0) + 50),
       true
     ),
     updated_at = now();
