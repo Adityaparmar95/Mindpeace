@@ -1,0 +1,86 @@
+export const programmingLanguages = [
+  {
+    id: 'python', name: 'Python', short: 'PY', category: 'General purpose',
+    specialist: 'Senior Python Specialist', level: 'Beginner to advanced',
+    description: 'Automation, scripting, backend services, data workflows and clean Pythonic code.',
+    topics: ['Core syntax', 'Functions & OOP', 'Files and automation', 'APIs and data'],
+    prompts: ['Explain Python list comprehensions', 'Build a file organiser with pathlib', 'Debug this Python code'],
+    accent: 'python',
+  },
+  {
+    id: 'java', name: 'Java', short: 'JV', category: 'Object-oriented',
+    specialist: 'Java Architect', level: 'Beginner to advanced',
+    description: 'Java fundamentals, object-oriented design, collections, exceptions and robust applications.',
+    topics: ['Classes & objects', 'Inheritance & interfaces', 'Collections', 'Exception handling'],
+    prompts: ['Teach me Java OOP with an example', 'Compare an interface and an abstract class', 'Debug my Java code'],
+    accent: 'java',
+  },
+  {
+    id: 'cpp', name: 'C++', short: 'C+', category: 'Systems programming',
+    specialist: 'C++ Systems Expert', level: 'Beginner to advanced',
+    description: 'Modern C++, memory, pointers, STL, performance and problem-solving patterns.',
+    topics: ['Pointers & references', 'STL containers', 'Classes & RAII', 'Algorithms'],
+    prompts: ['Explain pointers and references', 'Show common STL containers with examples', 'Debug this C++ program'],
+    accent: 'cpp',
+  },
+  {
+    id: 'c', name: 'C', short: 'C', category: 'Systems programming',
+    specialist: 'C Systems Programming Mentor', level: 'Beginner to advanced',
+    description: 'Memory-aware programming, arrays, pointers, structures and core systems concepts.',
+    topics: ['Pointers & arrays', 'Strings', 'Structures', 'Dynamic memory'],
+    prompts: ['Explain pointers in C', 'Write a dynamic array example', 'Debug this segmentation fault'],
+    accent: 'c',
+  },
+  {
+    id: 'html', name: 'HTML', short: 'H5', category: 'Web foundations',
+    specialist: 'Frontend HTML Specialist', level: 'Beginner to advanced',
+    description: 'Semantic markup, accessibility, forms, document structure and search-friendly pages.',
+    topics: ['Semantic HTML', 'Forms & validation', 'Accessibility', 'SEO structure'],
+    prompts: ['Build an accessible contact form', 'Explain semantic HTML elements', 'Review my page structure'],
+    accent: 'html',
+  },
+  {
+    id: 'css', name: 'CSS', short: 'CS', category: 'Web foundations',
+    specialist: 'CSS & Responsive Design Expert', level: 'Beginner to advanced',
+    description: 'Responsive layouts, Grid, Flexbox, animations, design systems and maintainable styles.',
+    topics: ['Flexbox & Grid', 'Responsive design', 'Animations', 'Design tokens'],
+    prompts: ['Build a responsive card grid', 'Explain CSS Grid vs Flexbox', 'Fix my mobile overflow issue'],
+    accent: 'css',
+  },
+  {
+    id: 'javascript', name: 'JavaScript', short: 'JS', category: 'Web development',
+    specialist: 'JavaScript Runtime Specialist', level: 'Beginner to advanced',
+    description: 'Modern JavaScript, browser APIs, asynchronous flows and full-stack foundations.',
+    topics: ['ES modules', 'Promises & async', 'DOM & browser APIs', 'Node.js'],
+    prompts: ['Explain promises and async/await', 'Build a debounced search function', 'Debug this JavaScript error'],
+    accent: 'javascript',
+  },
+  {
+    id: 'typescript', name: 'TypeScript', short: 'TS', category: 'Web development',
+    specialist: 'TypeScript Application Architect', level: 'Intermediate to advanced',
+    description: 'Type-safe application design, generics, narrowing, utility types and scalable React patterns.',
+    topics: ['Types & interfaces', 'Generics', 'Type narrowing', 'React with TypeScript'],
+    prompts: ['Explain generics with a practical example', 'Type a reusable React component', 'Fix these TypeScript errors'],
+    accent: 'typescript',
+  },
+  {
+    id: 'sql', name: 'SQL', short: 'SQL', category: 'Databases',
+    specialist: 'SQL Query & Data Specialist', level: 'Beginner to advanced',
+    description: 'Query design, joins, aggregation, indexes, transactions and relational modelling.',
+    topics: ['SELECT & filtering', 'Joins', 'Aggregations', 'Indexes & transactions'],
+    prompts: ['Teach me SQL joins with sample tables', 'Write a query with GROUP BY and HAVING', 'Optimize this SQL query'],
+    accent: 'sql',
+  },
+  {
+    id: 'dsa', name: 'Data Structures & Algorithms', short: 'DSA', category: 'Problem solving',
+    specialist: 'DSA & Competitive Programming Coach', level: 'Beginner to advanced',
+    description: 'Choose the right data structure, reason about complexity and build efficient solutions.',
+    topics: ['Arrays & strings', 'Trees & graphs', 'Sorting & searching', 'Dynamic programming'],
+    prompts: ['Teach me binary search step by step', 'Compare BFS and DFS', 'Solve Two Sum in multiple approaches'],
+    accent: 'dsa',
+  },
+];
+
+export function getProgrammingLanguage(id) {
+  return programmingLanguages.find(language => language.id === id) || programmingLanguages[0];
+}
