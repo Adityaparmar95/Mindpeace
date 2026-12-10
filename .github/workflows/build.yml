@@ -39,6 +39,35 @@ jobs:
           fi
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
+      - name: Validate backend module syntax
+        run: |
+          node --check api/tutor/stream.js
+          node --check api/tutor/ask.js
+          node --check api/health.js
+          node --check server/reze-engine.js
+          node --check server/tutor-service.js
+      - name: Verify no-key Java fallback
+        env:
+          GEMINI_API_KEY: ""
+          GEMINI_BACKUP_API_KEY: ""
+          GROQ_API_KEY: ""
+          OPENAI_API_KEY: ""
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { streamRezeResponse } from './server/reze-engine.js';
+          const events = [];
+          for await (const event of streamRezeResponse({
+            language: 'Java',
+            mode: 'solution',
+            messages: [{ role: 'user', content: 'Write a Java program to print Hello World.' }],
+          })) events.push(event);
+          const output = events.filter(event => event.type === 'token').map(event => event.text).join('');
+          assert.match(output, /System\\.out\\.println/);
+          assert.match(output, /public static void main/);
+          assert.doesNotMatch(output, /503|temporarily unavailable|request failed/i);
+          console.log('Reze built-in Java fallback passed.');
+          NODE
       - name: Build production frontend
         run: npm run build
 
