@@ -14,7 +14,7 @@ function sanitiseProgress(input) {
     wrongAttempts: clamp(input.wrongAttempts, 100_000),
     hintsUsed: clamp(input.hintsUsed, 100_000),
     xp: clamp(input.xp, 1_000_000),
-    streak: clamp(input.streak, 3650),
+    streak: clamp(input.streak, 3650),\n    lastStudyDate: /^\\d{4}-\\d{2}-\\d{2}$/.test(String(input.lastStudyDate || '')) ? String(input.lastStudyDate) : null,
     recent: Array.isArray(input.recent) ? input.recent.slice(0, 12).map(item => ({
       id: cleanInput(item?.id, 100),
       title: cleanInput(item?.title, 140),
