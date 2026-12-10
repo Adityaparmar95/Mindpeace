@@ -152,7 +152,7 @@ export default function RezeChat({
       }
       if (buffer.trim()) applyFrame(buffer);
       if (!receivedText) throw new Error('Reze did not receive a complete answer. Please send that again.');
-      if (mode === 'bug-hunt' && conversation.filter(item => item.role === 'user').length >= 2 && !bugHuntAwardedRef.current && accountUser) {
+      if (mode === 'bug-hunt' && conversation.filter(item => item.role === 'user').length >= 2 && /\\b(?:score|grade)\\b[\\s\\S]{0,80}\\b\\d{1,3}\\s*\\/\\s*100\\b/i.test(assistantResponseText) && !bugHuntAwardedRef.current && accountUser) {
         bugHuntAwardedRef.current = true;
         try {
           const saved = await fetch('/api/progress', { credentials: 'same-origin' }).then(r => r.json());
