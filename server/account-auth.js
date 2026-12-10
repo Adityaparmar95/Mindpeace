@@ -91,7 +91,8 @@ function assertSameOriginForMutation(req) {
     throw accountError('Cross-site account requests are not allowed.', 403);
   }
 }
-export async function getAccountUser(req, { required = true } = {}) {\n  assertSameOriginForMutation(req);
+export async function getAccountUser(req, { required = true } = {}) {
+  assertSameOriginForMutation(req);
   const token = cookieValue(req, COOKIE);
   const claims = verifySessionJwt(token);
   if (!claims) { if (required) throw accountError('Please log in to continue.', 401); return null; }
