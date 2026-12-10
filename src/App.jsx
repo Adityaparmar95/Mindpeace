@@ -69,7 +69,17 @@ function Sidebar({ page, setPage, progress, mobileOpen, closeMobile, onPractice,
   </>;
 }
 
-function Header({ title, onMenu, progress, theme, setTheme, demoMode, onDemoMode, onExitDemo }) {
+function Header({ title, onMenu, theme, setTheme, onPage }) {
+  const [accountUser, setAccountUser] = useState(null);
+  useEffect(() => {
+    let active = true;
+    const loadAccount = () => fetch('/api/auth/me', { credentials: 'same-origin' }).then(r => r.json()).then(data => {
+      if (active) setAccountUser(data.user || null);
+    }).catch(() => { if (active) setAccountUser(null); });
+    loadAccount();
+    window.addEventListener('mindbridge-account-changed', loadAccount);
+    return () => { active = false; window.removeEventListener('mindbridge-account-changed', loadAccount); };
+  }, []);
   return <header className="topbar">
     <button className="icon-button mobile-menu" onClick={onMenu} aria-label="Open menu"><Menu size={19} /></button>
     <div className="breadcrumb"><span>Mindbridge</span><ChevronRight size={14} /><b>{title}</b></div>
@@ -77,12 +87,10 @@ function Header({ title, onMenu, progress, theme, setTheme, demoMode, onDemoMode
       <button className="theme-toggle" onClick={() => setTheme(theme === 'day' ? 'night' : 'day')} aria-label={`Switch to ${theme === 'day' ? 'night' : 'day'} mode`} title={`Switch to ${theme === 'day' ? 'night' : 'day'} mode`}>
         {theme === 'day' ? <Moon size={17} /> : <Sun size={17} />}<span>{theme === 'day' ? 'Night mode' : 'Day mode'}</span>
       </button>
-      <button className="demo-mode-button" onClick={demoMode ? onExitDemo : onDemoMode}><Sparkles size={14} /> {demoMode ? 'Exit demo' : 'Guest demo'}</button>
-      <div className="profile-pill"><span className="profile-avatar">{demoMode ? 'G' : 'A'}</span><b>{demoMode ? 'Guest' : 'Aditya'}</b><ChevronDown size={14} /></div>
+      {accountUser ? <button className="profile-pill" onClick={() => onPage('account')} aria-label="Open account profile"><span className="profile-avatar">{(accountUser.displayName || accountUser.username || '?').slice(0,1).toUpperCase()}</span><b>{accountUser.displayName || accountUser.username}</b><ChevronDown size={14} /></button> : <div className="topbar-auth-actions"><button className="topbar-login" onClick={() => onPage('account')}>Log In</button><button className="topbar-signup" onClick={() => { onPage('account'); window.dispatchEvent(new Event('mindbridge-open-signup')); }}>Sign Up</button></div>}
     </div>
   </header>;
 }
-
 function Dashboard({ progress, onStartTopic, setPage, openDoubt, onOpenProgramming, onDemoMode }) {
   const solved = progress.solvedIds.length;
   const total = allQuestions.length;
@@ -432,9 +440,7 @@ export default function App() {
         progress={progress}
         theme={theme}
         setTheme={setTheme}
-        demoMode={demoMode}
-        onDemoMode={enterDemoMode}
-        onExitDemo={exitDemoMode}
+        onPage={setPage}
       />
       {page === 'home' && <Dashboard
         progress={progress}
