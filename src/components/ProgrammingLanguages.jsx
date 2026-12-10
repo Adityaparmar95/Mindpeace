@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight, Braces, Code2, Compass, Database, GraduationCap, Lightbulb, Sparkles, Terminal } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Braces, Bug, Code2, Compass, Database, GraduationCap, Lightbulb, Sparkles, Terminal } from 'lucide-react';
 import RezeChat from './RezeChat.jsx';
 import { programmingLanguages } from '../data/programming-languages.js';
 
@@ -55,7 +55,7 @@ export function LanguageWorkspacePage({ language, onBack }) {
   if (!language) {
     return <div className="page-content"><button className="quiet-button" onClick={onBack}><ArrowLeft size={15} /> Back to languages</button><p>Choose a language to open its specialist workspace.</p></div>;
   }
-  const ModeIcon = mode === 'solution' ? Code2 : Lightbulb;
+  const ModeIcon = mode === 'solution' ? Code2 : mode === 'socratic' ? Lightbulb : Bug;
 
   return (
     <div className="page-content language-workspace-page">
@@ -79,8 +79,9 @@ export function LanguageWorkspacePage({ language, onBack }) {
             <div className="language-mode-toggle" role="group" aria-label="Reze response mode">
               <button type="button" className={mode === 'solution' ? 'selected' : ''} onClick={() => setMode('solution')}><Code2 size={15} /><span>Full Code Solution</span></button>
               <button type="button" className={mode === 'socratic' ? 'selected' : ''} onClick={() => setMode('socratic')}><Lightbulb size={15} /><span>Socratic Tutor Mode</span></button>
+              <button type="button" className={mode === 'bug-hunt' ? 'selected bug-hunt-mode' : ''} onClick={() => setMode('bug-hunt')}><Bug size={15} /><span>Bug Hunt Challenge</span></button>
             </div>
-            <p>{mode === 'solution' ? 'Get complete runnable code, implementation notes and a clear explanation.' : 'Start with focused clues and guided steps. Ask for the full solution whenever you are ready.'}</p>
+            <p>{mode === 'solution' ? 'Get complete runnable code, implementation notes and a clear explanation.' : mode === 'socratic' ? 'Start with focused clues and guided steps. Ask for the full solution whenever you are ready.' : 'Find and fix a realistic bug. Reze reviews your attempt and explains the correction.'}</p>
           </div>
 
           <div className="language-topics-card">
@@ -102,7 +103,8 @@ export function LanguageWorkspacePage({ language, onBack }) {
             language={language.name}
             mode={mode}
             starterPrompts={language.prompts}
-            welcome={'I’m your ' + language.specialist + '. Ask me to build something, review your code, explain a concept or debug an issue.'}
+            autoStartPrompt={mode === 'bug-hunt' ? 'Start a Bug Hunt Challenge for ' + language.name + '. Give me one realistic 8–15 line buggy code snippet and ask me to fix it. Do not reveal the answer yet.' : ''}
+            welcome={mode === 'bug-hunt' ? 'Bug Hunt is ready. Reze will create a realistic debugging challenge and grade your fix.' : 'I’m your ' + language.specialist + '. Ask me to build something, review your code, explain a concept or debug an issue.'}
             placeholder={'Ask your ' + language.name + ' specialist…'}
           />
         </section>
