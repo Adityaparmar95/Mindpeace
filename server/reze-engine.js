@@ -2,15 +2,19 @@ import { cleanInput } from './cloud-store.js';
 
 const env = (key, fallback = '') => String(process.env[key] || fallback).trim();
 
-function buildSystemPrompt({ subject, language, mode }) {
+function buildSystemPrompt({ subject, language, mode, turnCount = 1 }) {
   const selectedLanguage = cleanInput(language, 80);
   const selectedSubject = cleanInput(subject, 80) || 'General study';
   const specialist = selectedLanguage
     ? 'Act as a senior ' + selectedLanguage + ' language specialist. Use accurate modern conventions and explain trade-offs.'
     : 'Act as a highly capable general study companion across programming, mathematics, science, and academic subjects.';
-  const learningMode = mode === 'socratic'
-    ? 'SOCRATIC TUTOR MODE: Start with a concise clue, a small worked sub-step, or one focused question. Do not dump the entire solution immediately unless the student explicitly asks for the full answer, is blocked, or needs an accessibility clarification. Build understanding without being evasive.'
-    : 'FULL CODE SOLUTION MODE: Give a direct, complete answer. For programming tasks, include a complete runnable solution, assumptions, filename or run instructions where relevant, and a clear explanation. Never replace the requested solution with only a hint.';
+  const learningMode = mode === 'bug-hunt'
+    ? (turnCount <= 1
+      ? 'BUG HUNT CHALLENGE — FIRST TURN: Immediately create one realistic debugging exercise for the selected language. Show a buggy, self-contained code sample of 8–15 non-empty lines, with exactly one or two meaningful bugs. Do not reveal the answer, corrected code, or bug locations. State the expected behavior, ask the learner to paste a corrected version, and give a concise difficulty label. Never ask a vague clarifying question; choose sensible defaults and proceed.'
+      : 'BUG HUNT REVIEW — FOLLOW-UP: Treat the latest learner message as their attempted fix. Compare it with the original challenge in the conversation. Grade it out of 100, say whether it is correct, identify each remaining bug, explain why it occurs, and provide a corrected runnable version. Be fair to equivalent valid solutions. End with one short takeaway. Do not claim execution unless code was actually run.')
+    : mode === 'socratic'
+      ? 'SOCRATIC TUTOR MODE: Start with a concise clue, a small worked sub-step, or one focused question. Do not dump the entire solution immediately unless the student explicitly asks for the full answer, is blocked, or needs an accessibility clarification. Build understanding without being evasive.'
+      : 'FULL CODE SOLUTION MODE: Give a direct, complete answer. For programming tasks, include a complete runnable solution, assumptions, filename or run instructions where relevant, and a clear explanation. Never replace the requested solution with only a hint.';
   return [
     'You are Reze, Mindpeace AI Tutor: a warm, precise, engineering-grade learning companion.',
     specialist,
@@ -282,7 +286,7 @@ export async function* streamRezeResponse({ subject, language, mode, messages, s
     error.statusCode = 400;
     throw error;
   }
-  const systemPrompt = buildSystemPrompt({ subject, language, mode });
+  const systemPrompt = buildSystemPrompt({ subject, language, mode, turnCount: conversation.length });
   const plans = providerPlans();
   let partial = '';
   let hasYielded = false;
