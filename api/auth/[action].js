@@ -108,7 +108,7 @@ async function verifyGmailCode(req) {
   const input = readJson(req);
   const email = cleanInput(input.email, 160).toLowerCase();
   const code = cleanInput(input.code, 6);
-  if (!/^[a-z0-9._+]+@gmail\.com$/i.test(email)) {
+  if (!/^[a-z0-9._+]+@gmail\.com$/i.test(email) || !/^\d{6}$/.test(code)) {
     const error = new Error('Enter the Gmail address and its 6-digit verification code.');
     error.statusCode = 400;
     throw error;
