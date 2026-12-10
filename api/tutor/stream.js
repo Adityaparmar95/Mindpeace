@@ -66,12 +66,14 @@ export default async function handler(req, res) {
   const onClose = () => { if (!res.writableEnded) clientClosed = true; };
   res.on('close', onClose);
 
+  const streamController = new AbortController();
   const maxDuration = setTimeout(() => {
-    if (!res.writableEnded) {
-      sendEvent(res, 'error', { message: 'Reze needs a little more time. Please send that message again.' });
+    streamController.abort(new Error('Reze stream duration limit reached.'));
+    if (!res.writableEnded && !clientClosed) {
+      sendEvent(res, 'error', { message: 'That answer is taking longer than expected. Please send your message again.' });
       res.end();
     }
-  }, 27_000);
+  }, 22_000);
 
   try {
     const stream = streamRezeResponse({
@@ -79,6 +81,7 @@ export default async function handler(req, res) {
       language: input.language,
       mode: input.mode,
       messages: input.messages,
+      signal: streamController.signal,
     });
     for await (const event of stream) {
       if (clientClosed || res.writableEnded) break;
@@ -95,6 +98,7 @@ export default async function handler(req, res) {
     }
   } finally {
     clearTimeout(maxDuration);
+    streamController.abort();
     res.off('close', onClose);
   }
 }
