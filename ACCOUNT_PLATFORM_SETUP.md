@@ -28,7 +28,7 @@ No Supabase key belongs in a `VITE_` variable. Never commit secret values.
 - POST `/api/auth/signup`
 - POST `/api/auth/login`
 - GET `/api/auth/me`
-- POST `/api/auth/logout`
+- POST `/api/auth/logout`\n- POST `/api/auth/gmail-start` and `/api/auth/gmail-verify` (optional verified Gmail linking)\n- GET/POST `/api/chat` (streaming Reze chat; authenticated conversations are saved and restored across devices)
 - GET/POST/PATCH/DELETE `/api/account/notes`
 - GET/POST/PATCH/DELETE `/api/account/topics`
 - GET/POST `/api/account/study-logs`
@@ -36,7 +36,7 @@ No Supabase key belongs in a `VITE_` variable. Never commit secret values.
 - GET/POST `/api/account/mock-tests`
 - POST `/api/account/feedback`
 
-Passwords are hashed with Node.js scrypt (memory-hard, salted and timing-safe verified). The browser receives an HS256-signed JWT in a Secure (in production), HttpOnly, SameSite=Lax cookie; its SHA-256 token hash is stored in PostgreSQL so sessions can be revoked server-side. Auth mutations are same-origin checked and signup/login/logout are rate-limited by an HMAC of the request IP. Account data APIs enforce ownership using the authenticated user ID.
+Passwords are hashed with Node.js scrypt (memory-hard, salted and timing-safe verified). The browser receives an HS256-signed JWT in a Secure (in production), HttpOnly, SameSite=Lax cookie; its SHA-256 token hash is stored in PostgreSQL so sessions can be revoked server-side. Existing users will need to sign in again once after this session-token upgrade. Auth mutations are same-origin checked and signup/login/logout are rate-limited by an HMAC of the request IP. Account data APIs enforce ownership using the authenticated user ID.
 
 ## Optional verified Gmail linking
 Gmail linking is optional and does not change username/password sign-in. To enable it:
