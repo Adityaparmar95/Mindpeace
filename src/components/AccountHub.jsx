@@ -17,7 +17,8 @@ export default function AccountHub({initialMode='login'}){
   const [feedback,setFeedback]=useState({category:'General Feedback',rating:5,message:'',name:'',email:''}),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[copied,setCopied]=useState(false);
   const [testTopic,setTestTopic]=useState('Python'),[testCount,setTestCount]=useState(5),[questions,setQuestions]=useState([]),[answers,setAnswers]=useState({}),[result,setResult]=useState(null),[testReview,setTestReview]=useState([]),[progressSummary,setProgressSummary]=useState({});
   const [studyTopic,setStudyTopic]=useState('Self study'),[studyMinutes,setStudyMinutes]=useState(30);
-  const [timeLeft,setTimeLeft]=useState(0),[testStarted,setTestStarted]=useState(false);\n  const answersRef=useRef(answers);answersRef.current=answers;
+  const [timeLeft,setTimeLeft]=useState(0),[testStarted,setTestStarted]=useState(false);
+  const answersRef=useRef(answers);answersRef.current=answers;
   const [gmailEmail,setGmailEmail]=useState(''),[gmailCode,setGmailCode]=useState(''),[gmailSent,setGmailSent]=useState(false);
   const refresh=async()=>{const [n,t,l,m,p]=await Promise.all([api('/api/account/notes'),api('/api/account/topics'),api('/api/account/study-logs'),api('/api/account/mock-tests'),api('/api/progress')]);setNotes(n.notes||[]);setTopics(t.topics||[]);setLogs(l.logs||[]);setTests(m.tests||[]);setProgressSummary(p.progress||{});};
   useEffect(()=>{api('/api/auth/me').then(async d=>{setUser(d.user||null);if(d.user){setFeedback(v=>({...v,name:d.user.displayName||d.user.username||'',email:d.user.gmailVerified?d.user.gmail||'':''}));setGmailEmail(d.user.gmail||'');await refresh();}}).catch(e=>setError(e.message));},[]);
