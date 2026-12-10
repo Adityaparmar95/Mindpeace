@@ -19,7 +19,7 @@ async function geminiGenerate(systemPrompt, userPrompt, maxOutputTokens = 280) {
       contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
       generationConfig: { temperature: 0.25, maxOutputTokens, responseMimeType: 'application/json' },
     }),
-    signal: AbortSignal.timeout(18_000),
+    signal: AbortSignal.timeout(10_000),
   });
   if (!response.ok) {
     const detail = await response.text();
