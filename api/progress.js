@@ -2,6 +2,7 @@ import {
   cleanInput, ensureCloudSession, enforceCloudRateLimit, getCloudDatabase,
   getCloudSessionId, sendApiError, sendMethodNotAllowed,
 } from '../server/cloud-store.js';
+import { getAccountUser } from '../server/account-auth.js';
 
 const clamp = (value, max) => Math.max(0, Math.min(max, Number(value) || 0));
 
@@ -29,7 +30,20 @@ export default async function handler(req, res) {
   try {
     const db = getCloudDatabase();
     const sessionId = getCloudSessionId(req, res);
+    const account = await getAccountUser(req, { required: false });
     if (req.method === 'GET') {
+      if (account) {
+        const { data: saved, error: savedError } = await db.from('mindbridge_user_progress').select('progress, updated_at').eq('user_id', account.id).maybeSingle();
+        if (savedError) { const issue = new Error('Could not load your account progress. Run the account platform migration and retry.'); issue.statusCode = 503; throw issue; }
+        if (saved?.progress) return res.status(200).json({ progress: saved.progress, updatedAt: saved.updated_at, storage: 'account-cloud' });
+        const { data: guest } = await db.from('mindbridge_sessions').select('progress, updated_at').eq('session_id', sessionId).maybeSingle();
+        if (guest?.progress) {
+          const { error: importError } = await db.from('mindbridge_user_progress').upsert({ user_id: account.id, progress: guest.progress, updated_at: guest.updated_at || new Date().toISOString() });
+          if (importError) { const issue = new Error('Your guest progress could not be imported. Please retry.'); issue.statusCode = 503; throw issue; }
+          return res.status(200).json({ progress: guest.progress, updatedAt: guest.updated_at || null, storage: 'account-cloud', importedGuestProgress: true });
+        }
+        return res.status(200).json({ progress: null, updatedAt: null, storage: 'account-cloud' });
+      }
       const { data, error } = await db.from('mindbridge_sessions')
         .select('progress, updated_at')
         .eq('session_id', sessionId)
@@ -47,8 +61,14 @@ export default async function handler(req, res) {
     }
     await ensureCloudSession(db, sessionId);
     const updatedAt = new Date().toISOString();
+    const cleanProgress = sanitiseProgress(input);
+    if (account) {
+      const { error } = await db.from('mindbridge_user_progress').upsert({ user_id: account.id, progress: cleanProgress, updated_at: updatedAt });
+      if (error) { const issue = new Error('Account progress save failed. Run the account platform migration and retry.'); issue.statusCode = 503; throw issue; }
+      return res.status(200).json({ saved: true, updatedAt, storage: 'account-cloud' });
+    }
     const { error } = await db.from('mindbridge_sessions').update({
-      progress: sanitiseProgress(input),
+      progress: cleanProgress,
       updated_at: updatedAt,
     }).eq('session_id', sessionId);
     if (error) { const issue = new Error(`Cloud progress save failed: ${error.message}`); issue.statusCode = 503; throw issue; }

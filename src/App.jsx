@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Atom, Award, BarChart3,
+  Activity, ArrowDownRight, ArrowRight, ArrowUpRight, Atom, Award, BarChart3, UserRound,
   BookOpen, Brain, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight,
   CircleHelp, Clock3, Code2, Compass, Flame, FlaskConical, GraduationCap,
   Headphones, Home, Lightbulb, LockKeyhole, Menu, MessageCircle, MoreHorizontal,
@@ -10,6 +10,7 @@ import {
 import { subjects, allQuestions } from './data/curriculum.js';
 import RezeChat from './components/RezeChat.jsx';
 import { ProgrammingLanguagesPage, LanguageWorkspacePage } from './components/ProgrammingLanguages.jsx';
+import AccountHub from './components/AccountHub.jsx';
 
 const STORAGE_KEY = 'mindbridge-progress-v1';
 
@@ -50,6 +51,7 @@ function Sidebar({ page, setPage, progress, mobileOpen, closeMobile, onPractice,
     { id: 'practice', label: 'Practice', icon: Play, action: onPractice },
     { id: 'programming-languages', label: 'Programming Languages', icon: Code2, action: () => setPage('programming-languages') },
     { id: 'progress', label: 'My Progress', icon: BarChart3, action: () => setPage('progress') },
+    { id: 'account', label: 'My Mindbridge', icon: UserRound, action: () => setPage('account') },
     { id: 'subjects', label: 'Subjects', icon: BookOpen, action: () => setPage('subjects') },
     { id: 'settings', label: 'Settings', icon: Settings2, action: () => setPage('settings') },
     { id: 'about', label: 'About', icon: Info, action: () => setPage('about') },
@@ -67,7 +69,17 @@ function Sidebar({ page, setPage, progress, mobileOpen, closeMobile, onPractice,
   </>;
 }
 
-function Header({ title, onMenu, progress, theme, setTheme, demoMode, onDemoMode, onExitDemo }) {
+function Header({ title, onMenu, theme, setTheme, onPage, onLogin, onSignup }) {
+  const [accountUser, setAccountUser] = useState(null);
+  useEffect(() => {
+    let active = true;
+    const loadAccount = () => fetch('/api/auth/me', { credentials: 'same-origin' }).then(r => r.json()).then(data => {
+      if (active) setAccountUser(data.user || null);
+    }).catch(() => { if (active) setAccountUser(null); });
+    loadAccount();
+    window.addEventListener('mindbridge-account-changed', loadAccount);
+    return () => { active = false; window.removeEventListener('mindbridge-account-changed', loadAccount); };
+  }, []);
   return <header className="topbar">
     <button className="icon-button mobile-menu" onClick={onMenu} aria-label="Open menu"><Menu size={19} /></button>
     <div className="breadcrumb"><span>Mindbridge</span><ChevronRight size={14} /><b>{title}</b></div>
@@ -75,12 +87,10 @@ function Header({ title, onMenu, progress, theme, setTheme, demoMode, onDemoMode
       <button className="theme-toggle" onClick={() => setTheme(theme === 'day' ? 'night' : 'day')} aria-label={`Switch to ${theme === 'day' ? 'night' : 'day'} mode`} title={`Switch to ${theme === 'day' ? 'night' : 'day'} mode`}>
         {theme === 'day' ? <Moon size={17} /> : <Sun size={17} />}<span>{theme === 'day' ? 'Night mode' : 'Day mode'}</span>
       </button>
-      <button className="demo-mode-button" onClick={demoMode ? onExitDemo : onDemoMode}><Sparkles size={14} /> {demoMode ? 'Exit demo' : 'Guest demo'}</button>
-      <div className="profile-pill"><span className="profile-avatar">{demoMode ? 'G' : 'A'}</span><b>{demoMode ? 'Guest' : 'Aditya'}</b><ChevronDown size={14} /></div>
+      {accountUser ? <button className="profile-pill" onClick={() => onPage('account')} aria-label="Open account profile"><span className="profile-avatar">{(accountUser.displayName || accountUser.username || '?').slice(0,1).toUpperCase()}</span><b>{accountUser.displayName || accountUser.username}</b><ChevronDown size={14} /></button> : <div className="topbar-auth-actions"><button className="topbar-login" onClick={onLogin}>Log In</button><button className="topbar-signup" onClick={onSignup}>Sign Up</button></div>}
     </div>
   </header>;
 }
-
 function Dashboard({ progress, onStartTopic, setPage, openDoubt, onOpenProgramming, onDemoMode }) {
   const solved = progress.solvedIds.length;
   const total = allQuestions.length;
@@ -101,8 +111,8 @@ function Dashboard({ progress, onStartTopic, setPage, openDoubt, onOpenProgrammi
       </div>
       <div className="hero-welcome">
         <div className="eyebrow-line"><span className="eyebrow-dot" /> YOUR LEARNING JOURNEY</div>
-        <h1>Welcome back,<br className="mobile-break" /> <span>Aditya!</span></h1>
-        <p>Let’s continue your learning journey <span className="welcome-star">✦</span></p>
+        <h1>Welcome to <span>Mindbridge!</span></h1>
+        <p>Start your learning journey with Reze <span className="welcome-star">✦</span></p>
         <div className="hero-quote">“Mistakes are just steps towards mastery.”</div>
       </div>
       <div className="hero-stats">
@@ -316,6 +326,7 @@ export default function App() {
   const [apiMode, setApiMode] = useState('demo');
   const [revealAfter, setRevealAfter] = useState(3);
   const [demoMode, setDemoMode] = useState(false);
+  const [accountAuthMode, setAccountAuthMode] = useState('login');
   const [selectedLanguage, setSelectedLanguage] = useState(null);
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem('mindbridge-theme-v1') || 'day'; } catch { return 'day'; }
@@ -327,13 +338,16 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
+    const loadProgress = () => fetch('/api/progress').then(res => res.json()).then(data => {
+      if (data.progress) setProgress({ ...defaultProgress, ...data.progress });
+    }).catch(() => {});
     fetch('/api/health').then(res => res.json()).then(data => {
       setApiMode(data.aiConfigured ? 'gemini' : 'demo');
       setRevealAfter(Math.max(3, Math.min(5, Number(data.revealAfter) || 3)));
     }).catch(() => setApiMode('demo'));
-    fetch('/api/progress').then(res => res.json()).then(data => {
-      if (data.progress) setProgress({ ...defaultProgress, ...data.progress });
-    }).catch(() => {});
+    loadProgress();
+    window.addEventListener('mindbridge-account-changed', loadProgress);
+    return () => window.removeEventListener('mindbridge-account-changed', loadProgress);
   }, []);
 
   function persistProgress(next) {
@@ -401,6 +415,7 @@ export default function App() {
     home: 'Home',
     subjects: 'Subjects',
     progress: 'My Progress',
+    account: 'My Mindbridge',
     settings: 'Settings',
     about: 'About',
     practice: 'Practice',
@@ -426,9 +441,9 @@ export default function App() {
         progress={progress}
         theme={theme}
         setTheme={setTheme}
-        demoMode={demoMode}
-        onDemoMode={enterDemoMode}
-        onExitDemo={exitDemoMode}
+        onPage={setPage}
+        onLogin={() => { setAccountAuthMode('login'); setPage('account'); }}
+        onSignup={() => { setAccountAuthMode('signup'); setPage('account'); }}
       />
       {page === 'home' && <Dashboard
         progress={progress}
@@ -442,6 +457,7 @@ export default function App() {
       {page === 'programming-languages' && <ProgrammingLanguagesPage onChoose={language => { setSelectedLanguage(language); setPage('language-workspace'); }} onDemoMode={enterDemoMode} />}
       {page === 'language-workspace' && <LanguageWorkspacePage language={selectedLanguage} onBack={openProgrammingHub} />}
       {page === 'progress' && <ProgressPage progress={progress} setPage={setPage} />}
+      {page === 'account' && <AccountHub initialMode={accountAuthMode} />}
       {page === 'settings' && <SettingsPage theme={theme} setTheme={setTheme} />}
       {page === 'about' && <AboutPage />}
       <footer className="app-footer"><span>© 2026 Mindbridge</span><span>Teach, Don’t Tell <span className="footer-heart">✦</span></span><span className="api-status"><span className={'api-dot ' + apiMode} /> {apiMode === 'gemini' ? 'AI providers configured' : 'Interactive demo mode'}</span></footer>

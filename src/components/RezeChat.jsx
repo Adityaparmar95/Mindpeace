@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUp, Bot, Sparkles } from 'lucide-react';
+import { ArrowUp, Bot, Sparkles, BookMarked } from 'lucide-react';
 import MarkdownRenderer from './MarkdownRenderer.jsx';
 
 function parseSseFrame(frame) {
@@ -31,6 +31,8 @@ export default function RezeChat({
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+  const [accountUser, setAccountUser] = useState(null);
+  const [savedNotes, setSavedNotes] = useState({});
   const endRef = useRef(null);
   const textareaRef = useRef(null);
   const abortRef = useRef(null);
@@ -40,6 +42,23 @@ export default function RezeChat({
   }, [messages, loading, status]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  useEffect(() => { fetch('/api/auth/me').then(response => response.json()).then(data => setAccountUser(data.user || null)).catch(() => setAccountUser(null)); }, []);
+
+  async function saveResponseAsNote(message, index) {
+    if (!accountUser || !message.content || savedNotes[index]) return;
+    setSavedNotes(previous => ({ ...previous, [index]: 'saving' }));
+    try {
+      const title = (messages[index - 1]?.content || 'Reze study note').replace(/\\s+/g, ' ').slice(0, 100) || 'Reze study note';
+      const response = await fetch('/api/account/notes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, subject, content: message.content }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Could not save this note.');
+      setSavedNotes(previous => ({ ...previous, [index]: 'saved' }));
+    } catch (caught) {
+      setSavedNotes(previous => ({ ...previous, [index]: 'error' }));
+      setError(caught.message || 'Could not save this note.');
+    }
+  }
 
   async function sendMessage(value) {
     const text = String(value || draft).trim();
@@ -156,6 +175,7 @@ export default function RezeChat({
                   ? <MarkdownRenderer content={message.content || (message.streaming ? '' : ' ')} />
                   : <p>{message.content}</p>}
                 {message.streaming && !message.content && <span className="reze-stream-cursor" aria-label="Reze is responding" />}
+                {message.role === 'assistant' && accountUser && !message.streaming && message.content && <button type="button" className="reze-save-note" onClick={() => saveResponseAsNote(message, index)} disabled={savedNotes[index] === 'saving' || savedNotes[index] === 'saved'}><BookMarked size={12}/>{savedNotes[index] === 'saved' ? 'Saved to My Notes' : savedNotes[index] === 'saving' ? 'Saving…' : 'Save to My Notes'}</button>}
               </div>
             </div>
           </div>
