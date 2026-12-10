@@ -63,7 +63,12 @@ export default async function handler(req, res) {
   res.flushHeaders?.();
 
   let clientClosed = false;
-  const onClose = () => { if (!res.writableEnded) clientClosed = true; };
+  const onClose = () => {
+    if (!res.writableEnded) {
+      clientClosed = true;
+      streamController.abort(new Error('The client closed the tutor stream.'));
+    }
+  };
   res.on('close', onClose);
 
   const streamController = new AbortController();
