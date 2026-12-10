@@ -72,8 +72,7 @@ async function startGmailVerification(req) {
   const verificationHash = createHash('sha256').update([user.id, email, code, secret].join(':')).digest('hex');
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
   const { error: saveError } = await db.from('mindbridge_users').update({
-    gmail_email: email,
-    gmail_verified: false,
+    gmail_pending_email: email,
     gmail_verification_hash: verificationHash,
     gmail_verification_expires_at: expiresAt,
   }).eq('id', user.id);
@@ -96,7 +95,7 @@ async function startGmailVerification(req) {
   } catch {}
   if (!sent) {
     await db.from('mindbridge_users').update({
-      gmail_email: null, gmail_verified: false, gmail_verification_hash: null, gmail_verification_expires_at: null,
+      gmail_pending_email: null, gmail_verification_hash: null, gmail_verification_expires_at: null,
     }).eq('id', user.id);
     throw Object.assign(new Error('The verification email could not be sent. Please try again later.'), { statusCode: 503 });
   }
@@ -116,10 +115,10 @@ async function verifyGmailCode(req) {
   const secret = String(process.env.SESSION_SECRET || '');
   const db = getCloudDatabase();
   const { data: record, error: lookupError } = await db.from('mindbridge_users')
-    .select('gmail_email,gmail_verified,gmail_verification_hash,gmail_verification_expires_at')
+    .select('gmail_pending_email,gmail_verification_hash,gmail_verification_expires_at')
     .eq('id', user.id).maybeSingle();
   if (lookupError) throw Object.assign(new Error('Could not verify this Gmail address.'), { statusCode: 503 });
-  if (!record || record.gmail_email !== email || !record.gmail_verification_hash
+  if (!record || record.gmail_pending_email !== email || !record.gmail_verification_hash
     || !record.gmail_verification_expires_at || new Date(record.gmail_verification_expires_at).getTime() <= Date.now()) {
     const error = new Error('That verification code is invalid or expired. Request a new one.');
     error.statusCode = 400;
@@ -137,7 +136,7 @@ async function verifyGmailCode(req) {
   if (conflictError) throw Object.assign(new Error('Could not finish Gmail verification.'), { statusCode: 503 });
   if (conflict) throw Object.assign(new Error('That Gmail address is already linked to another account.'), { statusCode: 409 });
   const { error: updateError } = await db.from('mindbridge_users').update({
-    gmail_verified: true, gmail_verification_hash: null, gmail_verification_expires_at: null,
+    gmail_email: email, gmail_verified: true, gmail_pending_email: null, gmail_verification_hash: null, gmail_verification_expires_at: null,
   }).eq('id', user.id);
   if (updateError) throw Object.assign(new Error('Gmail verification could not be saved.'), { statusCode: 503 });
   return { email, verified: true };
