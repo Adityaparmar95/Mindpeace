@@ -29,6 +29,7 @@ jobs:
       - name: Resolve and synchronize npm lockfile
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
       - name: Commit synchronized lockfile
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           if ! git diff --quiet -- package-lock.json; then
             git config user.name "github-actions[bot]"
@@ -67,6 +68,59 @@ jobs:
           assert.ok(output.includes('public static void main'));
           assert.doesNotMatch(output, /503|temporarily unavailable|request failed/i);
           console.log('Reze built-in Java fallback passed.');
+          NODE
+      - name: Verify Gemini retry and Groq failover
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import { streamRezeResponse } from './server/reze-engine.js';
+
+          process.env.GEMINI_API_KEY = 'primary-test-key';
+          process.env.GEMINI_MODEL = 'gemini-primary-test';
+          process.env.GEMINI_BACKUP_API_KEY = 'backup-test-key';
+          process.env.GEMINI_BACKUP_MODEL = 'gemini-backup-test';
+          process.env.GROQ_API_KEY = 'groq-test-key';
+          process.env.GROQ_MODEL = 'openai/gpt-oss-120b';
+          process.env.OPENAI_API_KEY = '';
+
+          const calls = [];
+          const originalFetch = globalThis.fetch;
+          globalThis.fetch = async url => {
+            const target = String(url);
+            calls.push(target);
+            if (target.includes('generativelanguage.googleapis.com')) {
+              return new Response(JSON.stringify({ error: { message: 'simulated 503' } }), {
+                status: 503,
+                headers: { 'content-type': 'application/json' },
+              });
+            }
+            if (target.includes('api.groq.com')) {
+              return new Response('data: {"choices":[{"delta":{"content":"Groq failover succeeded."}}]}\\n\\n', {
+                status: 200,
+                headers: { 'content-type': 'text/event-stream' },
+              });
+            }
+            throw new Error('Unexpected provider URL in failover test.');
+          };
+
+          try {
+            const events = [];
+            for await (const event of streamRezeResponse({
+              subject: 'Computer Science',
+              language: 'Java',
+              mode: 'solution',
+              messages: [{ role: 'user', content: 'Write Hello World in Java.' }],
+            })) events.push(event);
+            const output = events.filter(event => event.type === 'token').map(event => event.text).join('');
+            assert.equal(calls.filter(url => url.includes('gemini-primary-test')).length, 2);
+            assert.equal(calls.filter(url => url.includes('gemini-backup-test')).length, 1);
+            assert.equal(calls.filter(url => url.includes('api.groq.com')).length, 1);
+            assert.ok(output.includes('Groq failover succeeded.'));
+            assert.doesNotMatch(output, /simulated 503|HTTP 503/);
+            console.log('Gemini retry and Groq failover passed.');
+          } finally {
+            globalThis.fetch = originalFetch;
+          }
           NODE
       - name: Build production frontend
         run: npm run build
