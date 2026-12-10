@@ -11,7 +11,7 @@ const iconFor = id => {
   return Code2;
 };
 
-export function ProgrammingLanguagesPage({ onChoose, onDemoMode }) {
+export function ProgrammingLanguagesPage({ onChoose }) {
   return (
     <div className="page-content programming-hub-page">
       <section className="programming-hub-hero">
