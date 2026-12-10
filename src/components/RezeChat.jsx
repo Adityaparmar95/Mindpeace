@@ -32,7 +32,8 @@ export default function RezeChat({
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
-  const [accountUser, setAccountUser] = useState(null);\n  const [authLoaded, setAuthLoaded] = useState(false);
+  const [accountUser, setAccountUser] = useState(null);
+  const [authLoaded, setAuthLoaded] = useState(false);
   const [chatSessionId, setChatSessionId] = useState('');
   const [savedNotes, setSavedNotes] = useState({});
   const endRef = useRef(null);
@@ -189,7 +190,8 @@ export default function RezeChat({
   }
 
   useEffect(() => {
-    if (!authLoaded) return;\n    if (!autoStartPrompt) {
+    if (!authLoaded) return;
+    if (!autoStartPrompt) {
       autoStartedRef.current = '';
       return;
     }
