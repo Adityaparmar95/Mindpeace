@@ -338,9 +338,9 @@ export async function* streamRezeResponse({ subject, language, mode, messages, s
       return;
     }
     const gentleFallback = [
-      'I want to give you a useful answer, not guess at the details.',
+      'Reze could not reach an available AI provider just now.',
       '',
-      'Could you share one more detail about the exact result you expect or paste the relevant code? I’ll use that to work through it with you.',
+      'Your prompt is still in this conversation. Please try again shortly.',
     ].join('\n');
     yield { type: 'token', text: gentleFallback };
     yield { type: 'done', provider: 'guided-fallback' };
