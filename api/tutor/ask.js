@@ -25,7 +25,7 @@ export default async function handler(req, res) {
       return res.status(429).json({ error: 'Too many tutor requests. Take a short pause and try again.' });
     }
     const input = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});
-    const result = await withTimeout(answerGeneralTutorQuestion({ subject: input.subject, question: input.question }), 18_000);
+    const result = await withTimeout(answerGeneralTutorQuestion({ subject: input.subject, question: input.question }), 22_000);
     return res.status(200).json(result);
   } catch (error) {
     return sendApiError(res, error);
