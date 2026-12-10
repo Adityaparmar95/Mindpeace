@@ -315,64 +315,6 @@ export default function App() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [apiMode, setApiMode] = useState('demo');
   const [revealAfter, setRevealAfter] = useState(3);
-  const [theme, setTheme] = useState(() => {
-    try { return localStorage.getItem('mindbridge-theme-v1') || 'day'; } catch { return 'day'; }
-  });
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    try { localStorage.setItem('mindbridge-theme-v1', theme); } catch {}
-  }, [theme]);
-
-  useEffect(() => {
-    fetch('/api/health').then(res => res.json()).then(data => { setApiMode(data.aiConfigured ? 'gemini' : 'demo'); setRevealAfter(Math.max(3, Math.min(5, Number(data.revealAfter) || 3))); }).catch(() => setApiMode('demo'));
-    fetch('/api/progress').then(res => res.json()).then(data => { if (data.progress) setProgress({ ...defaultProgress, ...data.progress }); }).catch(() => {});
-  }, []);
-
-  function persistProgress(next) {
-    setProgress(next); localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    fetch('/api/progress', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(next) }).catch(() => {});
-  }
-
-  function startTopic(subject, topic) {
-    setPractice({ subject, topic, key: `${subject.id}-${topic.id}-${Date.now()}` });
-  }
-
-  function recordQuestion(question, attempts, wasRevealed = false) {
-    const next = { ...progress, attempts: progress.attempts + Math.max(1, Number(attempts) || 1), wrongAttempts: (progress.wrongAttempts || 0) + (wasRevealed ? Number(attempts) : Math.max(0, Number(attempts) - 1)), hintsUsed: (progress.hintsUsed || 0) + Math.max(0, Number(attempts) - 1), recent: [...progress.recent] };
-    const alreadySolved = next.solvedIds.includes(question.id);
-    if (wasRevealed) {
-      if (!next.revealedIds.includes(question.id)) next.revealedIds = [...next.revealedIds, question.id];
-    } else if (!alreadySolved) {
-      next.solvedIds = [...next.solvedIds, question.id]; next.xp += 20;
-    }
-    next.recent.unshift({ id: question.id, title: question.prompt.length > 54 ? `${question.prompt.slice(0, 51)}…` : question.prompt, topic: practice?.topic.name || question.topicName || 'Practice', status: wasRevealed ? 'revealed' : 'solved', when: 'Just now' });
-    next.recent = next.recent.slice(0, 12);
-    persistProgress(next);
-  }
-
-  const headerTitle = page === 'home' ? 'Home' : page === 'subjects' ? 'Subjects' : page === 'progress' ? 'My Progress' : page === 'settings' ? 'Settings' : page === 'about' ? 'About' : 'Practice';
-  return <div className={`app-shell theme-${theme}`} data-theme={theme}>
-    <Sidebar page={page} setPage={setPage} progress={progress} mobileOpen={mobileOpen} closeMobile={() => setMobileOpen(false)} onPractice={() => { setPage('practice'); startTopic(subjects[0], subjects[0].topics[0]); }} />
-    <main className="main-area"><Header title={headerTitle} onMenu={() => setMobileOpen(true)} progress={progress} theme={theme} setTheme={setTheme} />
-      {page === 'home' && <Dashboard progress={progress} onStartTopic={startTopic} setPage={setPage} openDoubt={() => setDoubtOpen(true)} />}
-      {(page === 'subjects' || page === 'practice') && <SubjectsPage progress={progress} onStartTopic={startTopic} />}
-      {page === 'progress' && <ProgressPage progress={progress} setPage={setPage} />}
-      {page === 'settings' && <SettingsPage theme={theme} setTheme={setTheme} />}
-      {page === 'about' && <AboutPage />}
-      <footer className="app-footer"><span>© 2026 Mindbridge</span><span>Teach, Don’t Tell <span className="footer-heart">✦</span></span><span className="api-status"><span className={`api-dot ${apiMode}`} /> {apiMode === 'gemini' ? 'AI tutor connected' : 'Interactive demo mode'}</span></footer>
-    </main>
-    {practice && <TutorModal key={practice.key} practice={practice} onClose={() => setPractice(null)} onSolved={recordQuestion} progress={progress} revealAfter={revealAfter} open />}
-    <QuickDoubt open={doubtOpen} onClose={() => setDoubtOpen(false)} />
-  </div>;
-}export default function App() {
-  const [page, setPage] = useState('home');
-  const [progress, setProgress] = useState(readProgress);
-  const [practice, setPractice] = useState(null);
-  const [doubtOpen, setDoubtOpen] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [apiMode, setApiMode] = useState('demo');
-  const [revealAfter, setRevealAfter] = useState(3);
   const [demoMode, setDemoMode] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState(null);
   const [theme, setTheme] = useState(() => {
