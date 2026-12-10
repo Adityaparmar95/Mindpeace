@@ -77,7 +77,21 @@ export async function createAccountSession(db, userId, req, res) {
   if (error) throw accountError('Could not create your secure session. Please try again.', 503);
   setCookie(res, token, SESSION_DAYS * 86400);
 }
-export async function getAccountUser(req, { required = true } = {}) {
+function assertSameOriginForMutation(req) {
+  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(String(req.method || '').toUpperCase())) return;
+  const origin = String(req.headers.origin || '');
+  if (origin) {
+    let originHost = '';
+    try { originHost = new URL(origin).host.toLowerCase(); } catch {}
+    const requestHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
+    if (!originHost || !requestHost || originHost !== requestHost) {
+      throw accountError('Cross-site account requests are not allowed.', 403);
+    }
+  } else if (String(req.headers['sec-fetch-site'] || '').toLowerCase() === 'cross-site') {
+    throw accountError('Cross-site account requests are not allowed.', 403);
+  }
+}
+export async function getAccountUser(req, { required = true } = {}) {\n  assertSameOriginForMutation(req);
   const token = cookieValue(req, COOKIE);
   const claims = verifySessionJwt(token);
   if (!claims) { if (required) throw accountError('Please log in to continue.', 401); return null; }
