@@ -32,7 +32,7 @@ export default function RezeChat({
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
-  const [accountUser, setAccountUser] = useState(null);
+  const [accountUser, setAccountUser] = useState(null);\n  const [authLoaded, setAuthLoaded] = useState(false);
   const [chatSessionId, setChatSessionId] = useState('');
   const [savedNotes, setSavedNotes] = useState({});
   const endRef = useRef(null);
@@ -62,7 +62,8 @@ export default function RezeChat({
           setMessages(Array.isArray(saved.session.messages) ? saved.session.messages : []);
         }
       }
-    })().catch(() => { if (active) setAccountUser(null); });
+      if (active) setAuthLoaded(true);
+    })().catch(() => { if (active) { setAccountUser(null); setAuthLoaded(true); } });
     return () => { active = false; };
   }, []);
 
@@ -188,7 +189,7 @@ export default function RezeChat({
   }
 
   useEffect(() => {
-    if (!autoStartPrompt) {
+    if (!authLoaded) return;\n    if (!autoStartPrompt) {
       autoStartedRef.current = '';
       return;
     }
@@ -196,7 +197,7 @@ export default function RezeChat({
     autoStartedRef.current = autoStartPrompt;
     bugHuntAwardedRef.current = false;
     sendMessage(autoStartPrompt);
-  }, [autoStartPrompt]);
+  }, [autoStartPrompt, authLoaded]);
 
   function submit(event) {
     event?.preventDefault?.();
