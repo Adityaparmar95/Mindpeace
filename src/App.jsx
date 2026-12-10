@@ -442,6 +442,8 @@ export default function App() {
         theme={theme}
         setTheme={setTheme}
         onPage={setPage}
+        onLogin={() => { setAccountAuthMode('login'); setPage('account'); }}
+        onSignup={() => { setAccountAuthMode('signup'); setPage('account'); }}
       />
       {page === 'home' && <Dashboard
         progress={progress}
