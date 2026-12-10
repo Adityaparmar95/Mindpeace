@@ -857,3 +857,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .reze-save-note{display:inline-flex;align-items:center;gap:6px;margin:8px 0 0 2px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--glass);color:var(--muted);font-size:8px;font-weight:800;}
 .reze-save-note:hover:not(:disabled){border-color:var(--accent);color:var(--accent);}
 .reze-save-note:disabled{opacity:.7;cursor:default;}
+
+.account-stat-grid{grid-template-columns:repeat(6,minmax(0,1fr));}
+.account-activity-row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:9px;color:var(--muted);}
+.account-activity-row b{color:var(--text);}
+@media(max-width:850px){.account-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(max-width:620px){.account-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
