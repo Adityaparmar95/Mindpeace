@@ -183,7 +183,7 @@ export default async function handler(req, res) {
       if (error) console.error('[mindbridge-chat] Could not persist completed conversation:', error.message);
     }
 
-    const scoreMatch = assistantText.match(/\\b(?:score|grade)\\b[\\s\\S]{0,80}\\b(\\d{1,3})\\s*\\/\\s*100\\b/i);
+    const scoreMatch = assistantText.match(/\b(?:score|grade)\b[\s\S]{0,80}\b(\d{1,3})\s*\/\s*100\b/i);
     const challengeId = cleanInput(input.bugHuntId, 100);
     if (account && input.mode === 'bug-hunt' && challengeId
       && conversation.filter(item => item.role === 'user').length >= 2 && scoreMatch) {
