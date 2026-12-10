@@ -277,29 +277,44 @@ function QuickDoubt({ open, onClose }) {
   const [subject, setSubject] = useState('Mathematics');
   const [question, setQuestion] = useState('');
   const [response, setResponse] = useState('');
+  const [requestError, setRequestError] = useState('');
   const [loading, setLoading] = useState(false);
-  useEffect(() => { if (open) { setQuestion(''); setResponse(''); setLoading(false); } }, [open]);
+
+  useEffect(() => {
+    if (open) { setQuestion(''); setResponse(''); setRequestError(''); setLoading(false); }
+  }, [open]);
+
   async function ask() {
     if (!question.trim() || loading) return;
-    setLoading(true); setResponse('');
+    setLoading(true); setResponse(''); setRequestError('');
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 12_000);
+    const timeoutId = setTimeout(() => controller.abort(), 18_000);
     try {
-      const res = await fetch('/api/tutor/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subject, question: question.trim() }), signal: controller.signal });
-      const data = await res.json();
-      if (!res.ok) throw new Error('Tutor service unavailable');
-      setResponse(data.guidance || 'Try breaking the question into smaller parts. What do you already know?');
-    } catch {
-      setResponse('Gemini is taking longer than expected, so let’s keep moving: identify what the question is asking, then list the information you already have. You can ask Reze again in a moment.');
+      const res = await fetch('/api/tutor/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subject, question: question.trim() }),
+        signal: controller.signal,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || ('Tutor API returned HTTP ' + res.status + '.'));
+      if (!data.guidance) throw new Error('The tutor API returned an empty response. Please try again.');
+      setResponse(data.guidance);
+      if (data.warning) setRequestError(data.warning);
+    } catch (error) {
+      const message = error?.name === 'AbortError'
+        ? 'The request timed out while waiting for the tutor service. Please try again.'
+        : (error?.message || 'An unexpected error occurred while contacting the tutor service.');
+      setRequestError(message);
     } finally {
       clearTimeout(timeoutId);
       setLoading(false);
     }
   }
-  if (!open) return null;
-  return <div className="modal-backdrop doubt-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}><section className="doubt-modal" role="dialog" aria-modal="true" aria-label="Ask Reze"><div className="doubt-header"><div className="doubt-header-mascot"><Mascot mood="greeting" /></div><div><div className="section-kicker">YOUR AI STUDY COMPANION</div><h2>What are you stuck on?</h2><p>Tell me where it gets confusing. We'll work it out together.</p></div><button className="icon-button" onClick={onClose}><X size={19} /></button></div><label className="form-label">SUBJECT<select value={subject} onChange={e => setSubject(e.target.value)}>{subjects.map(s => <option key={s.id}>{s.name}</option>)}</select></label><label className="form-label">YOUR QUESTION<textarea value={question} onChange={e => setQuestion(e.target.value)} placeholder="Paste a question, describe an error, or explain what you don't understand…" rows={4} /></label><div className="doubt-modal-footer"><span><ShieldCheck size={13} /> Reze guides — she doesn't do the work for you.</span><button className="primary-button" onClick={ask} disabled={!question.trim() || loading}>{loading ? 'Thinking…' : 'Ask Reze'} <ArrowRight size={15} /></button></div>{response && <div className="doubt-response"><Mascot mood="encourage" /><div><b>Here's a way to start</b><p>{response}</p></div></div>}</section></div>;
-}
 
+  if (!open) return null;
+  return <div className="modal-backdrop doubt-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}><section className="doubt-modal" role="dialog" aria-modal="true" aria-label="Ask Reze"><div className="doubt-header"><div className="doubt-header-mascot"><Mascot mood="greeting" /></div><div><div className="section-kicker">YOUR AI STUDY COMPANION</div><h2>What are you stuck on?</h2><p>Tell me where it gets confusing. We'll work it out together.</p></div><button className="icon-button" onClick={onClose}><X size={19} /></button></div><label className="form-label">SUBJECT<select value={subject} onChange={e => setSubject(e.target.value)}>{subjects.map(s => <option key={s.id}>{s.name}</option>)}</select></label><label className="form-label">YOUR QUESTION<textarea value={question} onChange={e => setQuestion(e.target.value)} placeholder="Paste a question, describe an error, or explain what you don't understand…" rows={4} /></label><div className="doubt-modal-footer"><span><ShieldCheck size={13} /> Reze guides — she doesn't do the work for you.</span><button className="primary-button" onClick={ask} disabled={!question.trim() || loading}>{loading ? 'Thinking…' : 'Ask Reze'} <ArrowRight size={15} /></button></div>{(response || requestError) && <div className="doubt-response"><Mascot mood="encourage" /><div><b>{requestError && !response ? 'Tutor request failed' : 'Here’s a way to start'}</b>{response && <p>{response}</p>}{requestError && <p className="doubt-error" role="alert">{requestError}</p>}</div></div>}</section></div>;
+}
 export default function App() {
   const [page, setPage] = useState('home');
   const [progress, setProgress] = useState(readProgress);
