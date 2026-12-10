@@ -12,7 +12,8 @@ This migration adds username/password accounts and user-owned learning records t
 The current server-side variables are reused:
 - `SUPABASE_URL`
 - `SUPABASE_SECRET_KEY` (preferred) or `SUPABASE_SERVICE_ROLE_KEY`
-- `SESSION_SECRET`\n- Optional Gmail verification: `RESEND_API_KEY`, `RESEND_FROM_EMAIL`
+- `SESSION_SECRET`
+- Optional Gmail verification: `RESEND_API_KEY`, `RESEND_FROM_EMAIL`
 
 No Supabase key belongs in a `VITE_` variable. Never commit secret values.
 
@@ -28,7 +29,9 @@ No Supabase key belongs in a `VITE_` variable. Never commit secret values.
 - POST `/api/auth/signup`
 - POST `/api/auth/login`
 - GET `/api/auth/me`
-- POST `/api/auth/logout`\n- POST `/api/auth/gmail-start` and `/api/auth/gmail-verify` (optional verified Gmail linking)\n- GET/POST `/api/chat` (streaming Reze chat; authenticated conversations are saved and restored across devices)
+- POST `/api/auth/logout`
+- POST `/api/auth/gmail-start` and `/api/auth/gmail-verify` (optional verified Gmail linking)
+- GET/POST `/api/chat` (streaming Reze chat; authenticated conversations are saved and restored across devices)
 - GET/POST/PATCH/DELETE `/api/account/notes`
 - GET/POST/PATCH/DELETE `/api/account/topics`
 - GET/POST `/api/account/study-logs`
