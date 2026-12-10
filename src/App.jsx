@@ -325,7 +325,8 @@ export default function App() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [apiMode, setApiMode] = useState('demo');
   const [revealAfter, setRevealAfter] = useState(3);
-  const [demoMode, setDemoMode] = useState(false);\n  const [accountAuthMode, setAccountAuthMode] = useState('login');
+  const [demoMode, setDemoMode] = useState(false);
+  const [accountAuthMode, setAccountAuthMode] = useState('login');
   const [selectedLanguage, setSelectedLanguage] = useState(null);
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem('mindbridge-theme-v1') || 'day'; } catch { return 'day'; }
