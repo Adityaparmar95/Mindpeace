@@ -444,7 +444,7 @@ export default function App() {
       {page === 'progress' && <ProgressPage progress={progress} setPage={setPage} />}
       {page === 'settings' && <SettingsPage theme={theme} setTheme={setTheme} />}
       {page === 'about' && <AboutPage />}
-      <footer className="app-footer"><span>© 2026 Mindbridge</span><span>Teach, Don’t Tell <span className="footer-heart">✦</span></span><span className="api-status"><span className={'api-dot ' + apiMode} /> {apiMode === 'gemini' ? 'AI tutor connected' : 'Interactive demo mode'}</span></footer>
+      <footer className="app-footer"><span>© 2026 Mindbridge</span><span>Teach, Don’t Tell <span className="footer-heart">✦</span></span><span className="api-status"><span className={'api-dot ' + apiMode} /> {apiMode === 'gemini' ? 'AI providers configured' : 'Interactive demo mode'}</span></footer>
     </main>
     {practice && <TutorModal key={practice.key} practice={practice} onClose={() => setPractice(null)} onSolved={recordQuestion} progress={progress} revealAfter={revealAfter} open />}
     <QuickDoubt open={doubtOpen} onClose={() => setDoubtOpen(false)} />
