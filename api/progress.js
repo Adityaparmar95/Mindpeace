@@ -3,6 +3,7 @@ import {
   getCloudSessionId, sendApiError, sendMethodNotAllowed,
 } from '../server/cloud-store.js';
 import { getAccountUser } from '../server/account-auth.js';
+import { allQuestions } from '../server/curriculum.js';
 
 const clamp = (value, max) => Math.max(0, Math.min(max, Number(value) || 0));
 
@@ -64,7 +65,20 @@ export default async function handler(req, res) {
     const updatedAt = new Date().toISOString();
     const cleanProgress = sanitiseProgress(input);
     if (account) {
-      const { error } = await db.from('mindbridge_user_progress').upsert({ user_id: account.id, progress: cleanProgress, updated_at: updatedAt });
+      const { data: currentRow, error: currentError } = await db.from('mindbridge_user_progress')
+        .select('progress').eq('user_id', account.id).maybeSingle();
+      if (currentError) { const issue = new Error('Account progress could not be checked before saving.'); issue.statusCode = 503; throw issue; }
+      const current = currentRow?.progress || {};
+      const knownQuestionIds = new Set(allQuestions.map(question => question.id));
+      const solvedIds = [...new Set(cleanProgress.solvedIds)].filter(id => knownQuestionIds.has(id));
+      const previouslySolved = new Set(Array.isArray(current.solvedIds) ? current.solvedIds : []);
+      const newlySolvedCount = solvedIds.filter(id => !previouslySolved.has(id)).length;
+      const accountProgress = {
+        ...cleanProgress,
+        solvedIds,
+        xp: Math.min(1000000, Math.max(0, Number(current.xp) || 0) + newlySolvedCount * 20),
+      };
+      const { error } = await db.from('mindbridge_user_progress').upsert({ user_id: account.id, progress: accountProgress, updated_at: updatedAt });
       if (error) { const issue = new Error('Account progress save failed. Run the account platform migration and retry.'); issue.statusCode = 503; throw issue; }
       return res.status(200).json({ saved: true, updatedAt, storage: 'account-cloud' });
     }
