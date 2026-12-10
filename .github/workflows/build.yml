@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: mindbridge-build-\${{ github.ref }}
+  group: mindbridge-build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -63,8 +63,8 @@ jobs:
             messages: [{ role: 'user', content: 'Write a Java program to print Hello World.' }],
           })) events.push(event);
           const output = events.filter(event => event.type === 'token').map(event => event.text).join('');
-          assert.match(output, /System\\.out\\.println/);
-          assert.match(output, /public static void main/);
+          assert.ok(output.includes('System.out.println'));
+          assert.ok(output.includes('public static void main'));
           assert.doesNotMatch(output, /503|temporarily unavailable|request failed/i);
           console.log('Reze built-in Java fallback passed.');
           NODE
