@@ -56,7 +56,7 @@ export default function RezeChat({
       if (!active) return;
       setAccountUser(me.user || null);
       if (me.user) {
-        const savedResponse = await fetch('/api/tutor/stream', { credentials: 'same-origin' });
+        const savedResponse = await fetch('/api/chat', { credentials: 'same-origin' });
         const saved = await savedResponse.json().catch(() => ({}));
         if (active && saved.session) {
           setChatSessionId(saved.session.id || '');
@@ -96,7 +96,7 @@ export default function RezeChat({
     const controller = new AbortController();
     abortRef.current = controller;
     try {
-      const response = await fetch('/api/tutor/stream', {
+      const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
         body: JSON.stringify({
