@@ -8,6 +8,7 @@ async function api(path, options={}) {
   return data;
 }
 const emptyNote={title:'',subject:'',content:''};
+const notifyAccountChanged=()=>window.dispatchEvent(new Event('mindbridge-account-changed'));
 const tabs=[['profile','Profile',UserRound],['notes','My Notes',BookMarked],['tests','Mock Tests',ClipboardList],['feedback','Feedback',MessageSquare]];
 export default function AccountHub(){
   const [user,setUser]=useState(undefined),[mode,setMode]=useState('login'),[form,setForm]=useState({username:'',displayName:'',password:''});
@@ -22,8 +23,8 @@ export default function AccountHub(){
   const accuracy=tests.length?Math.round(tests.reduce((s,x)=>s+Number(x.accuracy||0),0)/tests.length):0;
   const filtered=useMemo(()=>notes.filter(n=>(n.title+' '+n.subject+' '+n.content).toLowerCase().includes(search.toLowerCase())),[notes,search]);
   async function run(action){setBusy(true);setError('');setNotice('');try{await action();}catch(e){setError(e.message);}finally{setBusy(false);}}
-  async function authenticate(e){e.preventDefault();await run(async()=>{const d=await api('/api/auth/'+(mode==='signup'?'signup':'login'),{method:'POST',body:JSON.stringify(form)});setUser(d.user);await refresh();setNotice(mode==='signup'?'Your Mindbridge account is ready.':'Welcome back.');});}
-  async function signOut(){await run(async()=>{await api('/api/auth/logout',{method:'POST'});setUser(null);setNotes([]);setTopics([]);setLogs([]);setTests([]);setNotice('You have been signed out.');});}
+  async function authenticate(e){e.preventDefault();await run(async()=>{const d=await api('/api/auth/'+(mode==='signup'?'signup':'login'),{method:'POST',body:JSON.stringify(form)});setUser(d.user);await refresh();notifyAccountChanged();setNotice(mode==='signup'?'Your Mindbridge account is ready.':'Welcome back.');});}
+  async function signOut(){await run(async()=>{await api('/api/auth/logout',{method:'POST'});setUser(null);setNotes([]);setTopics([]);setLogs([]);setTests([]);notifyAccountChanged();setNotice('You have been signed out.');});}
   async function saveNote(e){e.preventDefault();await run(async()=>{const method=editing?'PATCH':'POST';await api('/api/account/notes',{method,body:JSON.stringify(editing?{...note,id:editing}:note)});setNote(emptyNote);setEditing('');await refresh();setNotice('Note saved to your account.');});}
   async function removeNote(id){if(!confirm('Delete this note permanently?'))return;await run(async()=>{await api('/api/account/notes',{method:'DELETE',body:JSON.stringify({id})});await refresh();});}
   async function addTopic(e){e.preventDefault();await run(async()=>{await api('/api/account/topics',{method:'POST',body:JSON.stringify({name:topicName,subject:topicSubject})});setTopicName('');setTopicSubject('');await refresh();});}

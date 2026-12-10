@@ -329,13 +329,16 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
+    const loadProgress = () => fetch('/api/progress').then(res => res.json()).then(data => {
+      if (data.progress) setProgress({ ...defaultProgress, ...data.progress });
+    }).catch(() => {});
     fetch('/api/health').then(res => res.json()).then(data => {
       setApiMode(data.aiConfigured ? 'gemini' : 'demo');
       setRevealAfter(Math.max(3, Math.min(5, Number(data.revealAfter) || 3)));
     }).catch(() => setApiMode('demo'));
-    fetch('/api/progress').then(res => res.json()).then(data => {
-      if (data.progress) setProgress({ ...defaultProgress, ...data.progress });
-    }).catch(() => {});
+    loadProgress();
+    window.addEventListener('mindbridge-account-changed', loadProgress);
+    return () => window.removeEventListener('mindbridge-account-changed', loadProgress);
   }, []);
 
   function persistProgress(next) {
