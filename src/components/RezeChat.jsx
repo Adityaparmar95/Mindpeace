@@ -25,6 +25,7 @@ export default function RezeChat({
   placeholder = 'Message Reze…',
   welcome = 'Hi! I’m Reze. Share what you’re working on and we’ll make progress together.',
   compact = false,
+  autoStartPrompt = '',
 }) {
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState('');
@@ -36,6 +37,8 @@ export default function RezeChat({
   const endRef = useRef(null);
   const textareaRef = useRef(null);
   const abortRef = useRef(null);
+  const autoStartedRef = useRef('');
+  const bugHuntAwardedRef = useRef(false);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -129,6 +132,17 @@ export default function RezeChat({
       }
       if (buffer.trim()) applyFrame(buffer);
       if (!receivedText) throw new Error('Reze did not receive a complete answer. Please send that again.');
+      if (mode === 'bug-hunt' && conversation.filter(item => item.role === 'user').length >= 2 && !bugHuntAwardedRef.current && accountUser) {
+        bugHuntAwardedRef.current = true;
+        try {
+          const saved = await fetch('/api/progress', { credentials: 'same-origin' }).then(r => r.json());
+          if (saved.progress) {
+            const nextProgress = { ...saved.progress, xp: Math.min(1000000, Number(saved.progress.xp || 0) + 50) };
+            await fetch('/api/progress', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(nextProgress) });
+            window.dispatchEvent(new Event('mindbridge-account-changed'));
+          }
+        } catch (xpError) { console.warn('[mindbridge] Bug Hunt XP could not be synced.', xpError); }
+      }
       setMessages(previous => previous.map((message, index) => index === previous.length - 1
         ? { ...message, streaming: false }
         : message));
@@ -150,6 +164,17 @@ export default function RezeChat({
       abortRef.current = null;
     }
   }
+
+  useEffect(() => {
+    if (!autoStartPrompt) {
+      autoStartedRef.current = '';
+      return;
+    }
+    if (autoStartedRef.current === autoStartPrompt) return;
+    autoStartedRef.current = autoStartPrompt;
+    bugHuntAwardedRef.current = false;
+    sendMessage(autoStartPrompt);
+  }, [autoStartPrompt]);
 
   function submit(event) {
     event?.preventDefault?.();
