@@ -59,7 +59,7 @@ function Sidebar({ page, setPage, progress, mobileOpen, closeMobile, onPractice,
     <aside className={`sidebar ${mobileOpen ? 'mobile-open' : ''}`}>
       <div className="sidebar-top"><Brand /><button className="icon-button sidebar-close" onClick={closeMobile} aria-label="Close menu"><X size={18} /></button></div>
       <nav className="side-nav main-navigation">
-        {nav.map(item => { const Icon = item.icon; const active = page === item.id || (item.id === 'practice' && false); return <button key={item.id} className={`nav-item ${active ? 'active' : ''}`} onClick={() => { item.action?.(); closeMobile(); }}><Icon size={19} /><span>{item.label}</span>{item.id === 'progress' && <span className="nav-count">{progress.solvedIds.length}</span>}</button>; })}
+        {nav.map(item => { const Icon = item.icon; const active = page === item.id || (page === 'language-workspace' && item.id === 'programming-languages'); return <button key={item.id} className={`nav-item ${active ? 'active' : ''}`} onClick={() => { item.action?.(); closeMobile(); }}><Icon size={19} /><span>{item.label}</span>{item.id === 'progress' && <span className="nav-count">{progress.solvedIds.length}</span>}</button>; })}
       </nav>
       <div className="sidebar-spacer" />
       <div className="sidebar-powered"><div className="powered-label">Powered by</div><div className="gemini-mark"><Sparkles size={18} /> <b>Gemini</b></div><div className="sidebar-credit">Made with <span>♥</span> by <b>Aditya</b></div></div>
