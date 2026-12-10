@@ -32,7 +32,7 @@ export default function RezeChat({
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
-  const [accountUser, setAccountUser] = useState(null);
+  const [accountUser, setAccountUser] = useState(null);\n  const [chatSessionId, setChatSessionId] = useState('');
   const [savedNotes, setSavedNotes] = useState({});
   const endRef = useRef(null);
   const textareaRef = useRef(null);
@@ -46,7 +46,24 @@ export default function RezeChat({
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  useEffect(() => { fetch('/api/auth/me').then(response => response.json()).then(data => setAccountUser(data.user || null)).catch(() => setAccountUser(null)); }, []);
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const meResponse = await fetch('/api/auth/me', { credentials: 'same-origin' });
+      const me = await meResponse.json().catch(() => ({}));
+      if (!active) return;
+      setAccountUser(me.user || null);
+      if (me.user) {
+        const savedResponse = await fetch('/api/tutor/stream', { credentials: 'same-origin' });
+        const saved = await savedResponse.json().catch(() => ({}));
+        if (active && saved.session) {
+          setChatSessionId(saved.session.id || '');
+          setMessages(Array.isArray(saved.session.messages) ? saved.session.messages : []);
+        }
+      }
+    })().catch(() => { if (active) setAccountUser(null); });
+    return () => { active = false; };
+  }, []);
 
   async function saveResponseAsNote(message, index) {
     if (!accountUser || !message.content || savedNotes[index]) return;
@@ -102,7 +119,9 @@ export default function RezeChat({
       const applyFrame = frame => {
         const parsed = parseSseFrame(frame);
         if (!parsed) return;
-        if (parsed.event === 'token' && typeof parsed.payload.text === 'string') {
+        if (parsed.event === 'session' && typeof parsed.payload.id === 'string') {
+          setChatSessionId(parsed.payload.id);
+        } else if (parsed.event === 'token' && typeof parsed.payload.text === 'string') {
           receivedText = true;
           setStatus('');
           setMessages(previous => {
