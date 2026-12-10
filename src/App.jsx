@@ -5,7 +5,7 @@ import {
   CircleHelp, Clock3, Code2, Compass, Flame, FlaskConical, GraduationCap,
   Headphones, Home, Lightbulb, LockKeyhole, Menu, MessageCircle, MoreHorizontal,
   PanelLeftClose, Play, Plus, Search, Send, Settings2, ShieldCheck, Sparkles,
-  Target, Trophy, X, Zap, Leaf, Calculator, BookMarked, RotateCcw, Moon, Sun, Info,
+  Target, Trophy, X, Zap, Leaf, Calculator, BookMarked, Database, RotateCcw, Moon, Sun, Info,
 } from 'lucide-react';
 import { subjects, allQuestions } from './data/curriculum.js';
 import RezeChat from './components/RezeChat.jsx';
