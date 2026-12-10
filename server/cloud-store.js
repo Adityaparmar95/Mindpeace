@@ -107,9 +107,13 @@ export function sendMethodNotAllowed(res, allowed) {
 export function sendApiError(res, error) {
   console.error('[mindbridge-api]', error?.message || error);
   const status = Number(error?.statusCode) || 500;
-  // Return a bounded diagnostic, never request headers or environment variables.
-  const message = error?.message
-    ? String(error.message).slice(0, 320)
-    : 'The cloud tutor service could not complete that request. Please try again in a moment.';
-  return res.status(status).json({ error: message });
+  // Never expose provider response bodies, SQL diagnostics, tokens, or infrastructure details.
+  const safeClientMessage = status === 400 || status === 401 || status === 403 || status === 404 || status === 409 || status === 413 || status === 422
+    ? String(error?.message || 'The request could not be processed.').slice(0, 240)
+    : status === 429
+      ? 'You are sending requests too quickly. Please wait a moment and try again.'
+      : status === 503 || status === 502 || status === 504
+        ? 'Mindbridge is temporarily unable to complete that request. Please try again shortly.'
+        : 'Something went wrong. Please try again.';
+  return res.status(status).json({ error: safeClientMessage });
 }
