@@ -111,8 +111,8 @@ function Dashboard({ progress, onStartTopic, setPage, openDoubt, onOpenProgrammi
       </div>
       <div className="hero-welcome">
         <div className="eyebrow-line"><span className="eyebrow-dot" /> YOUR LEARNING JOURNEY</div>
-        <h1>Welcome back,<br className="mobile-break" /> <span>Aditya!</span></h1>
-        <p>Let’s continue your learning journey <span className="welcome-star">✦</span></p>
+        <h1>Welcome to <span>Mindbridge!</span></h1>
+        <p>Start your learning journey with Reze <span className="welcome-star">✦</span></p>
         <div className="hero-quote">“Mistakes are just steps towards mastery.”</div>
       </div>
       <div className="hero-stats">
