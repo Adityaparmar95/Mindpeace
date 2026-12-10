@@ -12,7 +12,7 @@ This migration adds username/password accounts and user-owned learning records t
 The current server-side variables are reused:
 - `SUPABASE_URL`
 - `SUPABASE_SECRET_KEY` (preferred) or `SUPABASE_SERVICE_ROLE_KEY`
-- `SESSION_SECRET`
+- `SESSION_SECRET`\n- Optional Gmail verification: `RESEND_API_KEY`, `RESEND_FROM_EMAIL`
 
 No Supabase key belongs in a `VITE_` variable. Never commit secret values.
 
@@ -38,8 +38,14 @@ No Supabase key belongs in a `VITE_` variable. Never commit secret values.
 
 Passwords are hashed with Node.js scrypt; only a random opaque session token hash is stored in PostgreSQL. The browser receives only a Secure (in production), HttpOnly, SameSite=Lax cookie. Account data APIs enforce ownership using the authenticated user ID.
 
-## Optional Gmail linking
-Gmail linking and verification are not enabled in this release. Username/password accounts do not require Gmail. Adding verified email recovery safely requires a configured email delivery provider (for example, a verified Resend sender domain) and a verification flow; the profile must not treat a typed address as verified.
+## Optional verified Gmail linking
+Gmail linking is optional and does not change username/password sign-in. To enable it:
+1. Run `supabase/gmail-linking.sql` once after `account-platform.sql`.
+2. In Vercel Project -> Settings -> Environment Variables, add `RESEND_API_KEY` and `RESEND_FROM_EMAIL`.
+3. Verify the sender domain in Resend and set `RESEND_FROM_EMAIL` to an address on that verified domain.
+4. Redeploy the existing Vercel project.
+
+The Profile tab sends a six-digit, ten-minute verification code and marks Gmail as linked only after the code is checked server-side. This is verified email linking, not Google OAuth access to a Gmail mailbox. If the Resend variables are absent, the username/password account remains usable and the UI reports that email verification is not configured.
 
 ## Before production release
 - Run the SQL migration in the existing Supabase project after the existing `supabase/schema.sql`.
