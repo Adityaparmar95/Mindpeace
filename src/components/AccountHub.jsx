@@ -20,7 +20,7 @@ export default function AccountHub({initialMode='login'}){
   const [timeLeft,setTimeLeft]=useState(0),[testStarted,setTestStarted]=useState(false);
   const [gmailEmail,setGmailEmail]=useState(''),[gmailCode,setGmailCode]=useState(''),[gmailSent,setGmailSent]=useState(false);
   const refresh=async()=>{const [n,t,l,m,p]=await Promise.all([api('/api/account/notes'),api('/api/account/topics'),api('/api/account/study-logs'),api('/api/account/mock-tests'),api('/api/progress')]);setNotes(n.notes||[]);setTopics(t.topics||[]);setLogs(l.logs||[]);setTests(m.tests||[]);setProgressSummary(p.progress||{});};
-  useEffect(()=>{api('/api/auth/me').then(async d=>{setUser(d.user||null);if(d.user){setFeedback(v=>({...v,name:d.user.displayName||d.user.username||''}));setGmailEmail(d.user.gmail||'');await refresh();}}).catch(e=>setError(e.message));},[]);
+  useEffect(()=>{api('/api/auth/me').then(async d=>{setUser(d.user||null);if(d.user){setFeedback(v=>({...v,name:d.user.displayName||d.user.username||'',email:d.user.gmailVerified?d.user.gmail||'':''}));setGmailEmail(d.user.gmail||'');await refresh();}}).catch(e=>setError(e.message));},[]);
   const totalMinutes=logs.reduce((s,x)=>s+(Number(x.minutes)||0),0);
   const accuracy=tests.length?Math.round(tests.reduce((s,x)=>s+Number(x.accuracy||0),0)/tests.length):0;
   const weakTopics=useMemo(()=>{const counts={};tests.forEach(t=>(t.answers||[]).filter(a=>!a.correct).forEach(a=>{const key=a.topic||t.topic;counts[key]=(counts[key]||0)+1;}));return Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,5);},[tests]);
