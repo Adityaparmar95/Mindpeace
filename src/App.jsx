@@ -282,13 +282,19 @@ function QuickDoubt({ open, onClose }) {
   async function ask() {
     if (!question.trim() || loading) return;
     setLoading(true); setResponse('');
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 12_000);
     try {
-      const res = await fetch('/api/tutor/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subject, question: question.trim() }) });
+      const res = await fetch('/api/tutor/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subject, question: question.trim() }), signal: controller.signal });
       const data = await res.json();
       if (!res.ok) throw new Error('Tutor service unavailable');
       setResponse(data.guidance || 'Try breaking the question into smaller parts. What do you already know?');
-    } catch { setResponse('I can still help you think it through. Start by identifying what the question is asking, then list the information you already have.'); }
-    finally { setLoading(false); }
+    } catch {
+      setResponse('Gemini is taking longer than expected, so let’s keep moving: identify what the question is asking, then list the information you already have. You can ask Reze again in a moment.');
+    } finally {
+      clearTimeout(timeoutId);
+      setLoading(false);
+    }
   }
   if (!open) return null;
   return <div className="modal-backdrop doubt-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}><section className="doubt-modal" role="dialog" aria-modal="true" aria-label="Ask Reze"><div className="doubt-header"><div className="doubt-header-mascot"><Mascot mood="greeting" /></div><div><div className="section-kicker">YOUR AI STUDY COMPANION</div><h2>What are you stuck on?</h2><p>Tell me where it gets confusing. We'll work it out together.</p></div><button className="icon-button" onClick={onClose}><X size={19} /></button></div><label className="form-label">SUBJECT<select value={subject} onChange={e => setSubject(e.target.value)}>{subjects.map(s => <option key={s.id}>{s.name}</option>)}</select></label><label className="form-label">YOUR QUESTION<textarea value={question} onChange={e => setQuestion(e.target.value)} placeholder="Paste a question, describe an error, or explain what you don't understand…" rows={4} /></label><div className="doubt-modal-footer"><span><ShieldCheck size={13} /> Reze guides — she doesn't do the work for you.</span><button className="primary-button" onClick={ask} disabled={!question.trim() || loading}>{loading ? 'Thinking…' : 'Ask Reze'} <ArrowRight size={15} /></button></div>{response && <div className="doubt-response"><Mascot mood="encourage" /><div><b>Here's a way to start</b><p>{response}</p></div></div>}</section></div>;
