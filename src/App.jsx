@@ -273,6 +273,32 @@ function TutorModal({ practice, onClose, onNext, onSolved, progress, open, revea
   </div>;
 }
 
+function renderTutorOutput(value) {
+  const parts = [];
+  const source = String(value || '');
+  const codePattern = /```([\\w+#.-]*)\\n([\\s\\S]*?)```/g;
+  let lastIndex = 0;
+  let match;
+  while ((match = codePattern.exec(source)) !== null) {
+    if (match.index > lastIndex) parts.push({ type: 'text', value: source.slice(lastIndex, match.index) });
+    parts.push({ type: 'code', language: match[1] || 'text', value: match[2].replace(/\\n$/, '') });
+    lastIndex = codePattern.lastIndex;
+  }
+  if (lastIndex < source.length) parts.push({ type: 'text', value: source.slice(lastIndex) });
+  return parts.map((part, index) => {
+    if (part.type === 'code') return <div className="terminal-code" key={index}><div className="terminal-code-label">{part.language}</div><pre><code>{part.value}</code></pre></div>;
+    return part.value.split('\\n').map((line, lineIndex) => {
+      const trimmed = line.trim();
+      if (!trimmed) return <div className="terminal-spacer" key={`${index}-${lineIndex}`} />;
+      if (trimmed.startsWith('### ')) return <h4 className="terminal-heading" key={`${index}-${lineIndex}`}>{trimmed.slice(4)}</h4>;
+      if (trimmed.startsWith('## ')) return <h3 className="terminal-heading" key={`${index}-${lineIndex}`}>{trimmed.slice(3)}</h3>;
+      if (trimmed.startsWith('# ')) return <h3 className="terminal-heading" key={`${index}-${lineIndex}`}>{trimmed.slice(2)}</h3>;
+      if (/^[-*] /.test(trimmed)) return <div className="terminal-list-item" key={`${index}-${lineIndex}`}>• {trimmed.slice(2)}</div>;
+      return <p className="terminal-paragraph" key={`${index}-${lineIndex}`}>{line}</p>;
+    });
+  });
+}
+
 function QuickDoubt({ open, onClose }) {
   const [subject, setSubject] = useState('Mathematics');
   const [question, setQuestion] = useState('');
@@ -313,7 +339,7 @@ function QuickDoubt({ open, onClose }) {
   }
 
   if (!open) return null;
-  return <div className="modal-backdrop doubt-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}><section className="doubt-modal" role="dialog" aria-modal="true" aria-label="Ask Reze"><div className="doubt-header"><div className="doubt-header-mascot"><Mascot mood="greeting" /></div><div><div className="section-kicker">YOUR AI STUDY COMPANION</div><h2>What are you stuck on?</h2><p>Tell me where it gets confusing. We'll work it out together.</p></div><button className="icon-button" onClick={onClose}><X size={19} /></button></div><label className="form-label">SUBJECT<select value={subject} onChange={e => setSubject(e.target.value)}>{subjects.map(s => <option key={s.id}>{s.name}</option>)}</select></label><label className="form-label">YOUR QUESTION<textarea value={question} onChange={e => setQuestion(e.target.value)} placeholder="Paste a question, describe an error, or explain what you don't understand…" rows={4} /></label><div className="doubt-modal-footer"><span><ShieldCheck size={13} /> Reze guides — she doesn't do the work for you.</span><button className="primary-button" onClick={ask} disabled={!question.trim() || loading}>{loading ? 'Thinking…' : 'Ask Reze'} <ArrowRight size={15} /></button></div>{(response || requestError) && <div className="doubt-response"><Mascot mood="encourage" /><div><b>{requestError && !response ? 'Tutor request failed' : 'Here’s a way to start'}</b>{response && <p>{response}</p>}{requestError && <p className="doubt-error" role="alert">{requestError}</p>}</div></div>}</section></div>;
+  return <div className="modal-backdrop doubt-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}><section className="doubt-modal" role="dialog" aria-modal="true" aria-label="Ask Reze"><div className="doubt-header"><div className="doubt-header-mascot"><Mascot mood="greeting" /></div><div><div className="section-kicker">YOUR AI STUDY COMPANION</div><h2>What are you stuck on?</h2><p>Tell me where it gets confusing. We'll work it out together.</p></div><button className="icon-button" onClick={onClose}><X size={19} /></button></div><label className="form-label">SUBJECT<select value={subject} onChange={e => setSubject(e.target.value)}>{subjects.map(s => <option key={s.id}>{s.name}</option>)}</select></label><label className="form-label">YOUR QUESTION<textarea value={question} onChange={e => setQuestion(e.target.value)} placeholder="Paste a question, describe an error, or explain what you don't understand…" rows={4} /></label><div className="doubt-modal-footer"><span><ShieldCheck size={13} /> Reze guides — she doesn't do the work for you.</span><button className="primary-button" onClick={ask} disabled={!question.trim() || loading}>{loading ? 'Thinking…' : 'Ask Reze'} <ArrowRight size={15} /></button></div>{(response || requestError || loading) && <section className="doubt-response terminal-panel" aria-live="polite"><div className="terminal-topbar"><div className="terminal-lights"><i /><i /><i /></div><span>REZE OUTPUT</span><span className="terminal-state">{loading ? 'GENERATING' : requestError && !response ? 'ERROR' : 'COMPLETE'}</span></div><div className="terminal-content">{loading ? <div className="terminal-loading"><span /><span /><span /> Reze is preparing your answer…</div> : response ? <>{renderTutorOutput(response)}</> : null}{requestError && <p className="terminal-error" role="alert">{requestError}</p>}</div></section>}</section></div>;
 }
 export default function App() {
   const [page, setPage] = useState('home');
