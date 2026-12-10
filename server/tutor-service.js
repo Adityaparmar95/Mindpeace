@@ -11,50 +11,60 @@ async function geminiGenerate(systemPrompt, userPrompt, maxOutputTokens = 512, r
   if (!apiKey) return null;
   const model = GEMINI_MODEL();
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: systemPrompt }] },
-      contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-      generationConfig: {
-        maxOutputTokens: Math.max(512, maxOutputTokens),
-        responseMimeType: 'application/json',
-        responseSchema,
-        thinkingConfig: { thinkingLevel: 'LOW' },
-      },
-    }),
-    signal: AbortSignal.timeout(20_000),
-  });
-  if (!response.ok) {
-    const detail = await response.text();
-    const error = new Error(`Gemini request failed (${response.status}): ${detail.slice(0, 220)}`);
-    if (response.status === 503 || response.status === 429) error.statusCode = response.status;
-    throw error;
-  }
-  const payload = await response.json();
-  const candidate = payload.candidates?.[0];
-  if (!candidate) {
-    const reason = payload.promptFeedback?.blockReason;
-    throw new Error(reason
-      ? `Gemini blocked the prompt (${reason}).`
-      : 'Gemini returned no response candidate.');
-  }
-  const text = candidate.content?.parts?.map(part => part.text || '').join('').trim() || '';
-  if (!text) {
-    throw new Error(`Gemini returned no text (finish reason: ${candidate.finishReason || 'unknown'}).`);
-  }
-  try {
-    return JSON.parse(text);
-  } catch {
-    const match = text.match(/\{[\s\S]*\}/);
-    if (match) {
-      try { return JSON.parse(match[0]); } catch {}
+  let lastError;
+  // Retry once for transient overloads and slow responses within the Vercel route budget.
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+          generationConfig: {
+            maxOutputTokens: Math.max(512, maxOutputTokens),
+            responseMimeType: 'application/json',
+            responseSchema,
+            thinkingConfig: { thinkingLevel: 'LOW' },
+          },
+        }),
+        signal: AbortSignal.timeout(8_500),
+      });
+      if (!response.ok) {
+        const detail = await response.text();
+        const error = new Error(`Gemini request failed (${response.status}): ${detail.slice(0, 220)}`);
+        if (response.status === 503 || response.status === 429) error.statusCode = response.status;
+        throw error;
+      }
+      const payload = await response.json();
+      const candidate = payload.candidates?.[0];
+      if (!candidate) {
+        const reason = payload.promptFeedback?.blockReason;
+        throw new Error(reason ? `Gemini blocked the prompt (${reason}).` : 'Gemini returned no response candidate.');
+      }
+      const text = candidate.content?.parts?.map(part => part.text || '').join('').trim() || '';
+      if (!text) throw new Error(`Gemini returned no text (finish reason: ${candidate.finishReason || 'unknown'}).`);
+      try {
+        return JSON.parse(text);
+      } catch {
+        const match = text.match(/\{[\s\S]*\}/);
+        if (match) {
+          try { return JSON.parse(match[0]); } catch {}
+        }
+        throw new Error('Gemini returned text that did not match the required JSON response.');
+      }
+    } catch (error) {
+      lastError = error;
+      const transient = error?.name === 'TimeoutError' || error?.name === 'AbortError'
+        || error?.statusCode === 503 || error?.statusCode === 429
+        || /no response candidate|returned no text/i.test(String(error?.message || ''));
+      if (!transient || attempt === 1) throw error;
+      console.warn(`[mindbridge] Gemini attempt ${attempt + 1} failed; retrying once:`, error?.message || error);
+      await new Promise(resolve => setTimeout(resolve, 750));
     }
-    throw new Error('Gemini returned text that did not match the required JSON response.');
   }
+  throw lastError || new Error('Gemini request failed after retry.');
 }
-
 export function getRevealAfter() { return REVEAL_AFTER(); }
 export function isGeminiConfigured() { return Boolean(GEMINI_API_KEY()); }
 
@@ -127,6 +137,47 @@ export async function evaluateTutorAttempt({ db, sessionId, questionId, submissi
   };
 }
 
+function getBuiltInTutorFallback(subject, question) {
+  const prompt = cleanInput(question, 1400);
+  const isHelloWorld = /hello\s*world/i.test(prompt);
+  if (!isHelloWorld) return null;
+  if (/\bjava\b/i.test(prompt) || /\bjava\b/i.test(subject || '')) {
+    return {
+      mode: 'fallback',
+      guidance: [
+        '## Java — Hello World',
+        '',
+        'Here is a complete Java program you can run:',
+        '',
+        '```java',
+        'public class Main {',
+        '    public static void main(String[] args) {',
+        '        System.out.println("Hello World");',
+        '    }',
+        '}',
+        '```',
+        '',
+        '**How it works**',
+        '- `public class Main` declares a class named `Main`.',
+        '- `public static void main(String[] args)` is where the Java program starts.',
+        '- `System.out.println("Hello World");` prints the text and moves to a new line.',
+        '',
+        '**Run it**',
+        'Save the file as `Main.java`, then run `javac Main.java` followed by `java Main` in your terminal.',
+        '',
+        '*Gemini is temporarily unavailable, so this is Reze’s built-in example answer.*'
+      ].join('\n'),
+    };
+  }
+  if (/\bpython\b/i.test(prompt) || /\bpython\b/i.test(subject || '')) {
+    return { mode: 'fallback', guidance: '## Python — Hello World\n\n```python\nprint("Hello World")\n```\n\nRun it with `python filename.py`.\n\n*Gemini is temporarily unavailable, so this is a built-in example answer.*' };
+  }
+  if (/javascript|\bjs\b/i.test(prompt) || /javascript/i.test(subject || '')) {
+    return { mode: 'fallback', guidance: '## JavaScript — Hello World\n\n```javascript\nconsole.log("Hello World");\n```\n\nRun it with Node.js using `node filename.js`.\n\n*Gemini is temporarily unavailable, so this is a built-in example answer.*' };
+  }
+  return null;
+}
+
 export async function answerGeneralTutorQuestion({ subject, question, history = [] }) {
   const cleanQuestion = cleanInput(question, 1400);
   if (!cleanQuestion) {
@@ -144,7 +195,6 @@ export async function answerGeneralTutorQuestion({ subject, question, history = 
   const conversationPrompt = recentHistory
     ? 'Recent conversation:\n' + recentHistory + '\n\nLatest student message:\n' + cleanQuestion
     : 'Student question:\n' + cleanQuestion;
-
   if (GEMINI_API_KEY()) {
     try {
       const system = [
@@ -167,14 +217,16 @@ export async function answerGeneralTutorQuestion({ subject, question, history = 
       return { mode: 'gemini', guidance: cleanInput(output?.guidance, 4000) || 'Could you send that question once more? I could not prepare a complete response.' };
     } catch (error) {
       console.error('[mindbridge] Gemini tutor request failed:', error?.message || error);
+      const fallback = getBuiltInTutorFallback(subject, cleanQuestion);
+      if (fallback) return fallback;
       const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError';
-      const issue = new Error(timedOut
-        ? 'Gemini did not respond before the 20-second AI request timeout.'
-        : String(error?.message || 'Gemini request failed.').slice(0, 260));
+      const issue = new Error(timedOut ? 'Gemini did not respond after two attempts. Please try again in a moment.' : String(error?.message || 'Gemini request failed.').slice(0, 260));
       issue.statusCode = timedOut ? 504 : (error?.statusCode || 502);
       throw issue;
     }
   }
+  const fallback = getBuiltInTutorFallback(subject, cleanQuestion);
+  if (fallback) return fallback;
   return {
     mode: 'demo',
     guidance: 'The Gemini connection is not configured, so I cannot give you a reliable question-specific answer right now. Please check the AI connection and try again.',
