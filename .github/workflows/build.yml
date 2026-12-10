@@ -113,7 +113,7 @@ jobs:
               messages: [{ role: 'user', content: 'Write Hello World in Java.' }],
             })) events.push(event);
             const output = events.filter(event => event.type === 'token').map(event => event.text).join('');
-            assert.equal(calls.filter(url => url.includes('gemini-primary-test')).length, 2);
+            assert.equal(calls.filter(url => url.includes('gemini-primary-test')).length, 3);
             assert.equal(calls.filter(url => url.includes('gemini-backup-test')).length, 1);
             assert.equal(calls.filter(url => url.includes('api.groq.com')).length, 1);
             assert.ok(output.includes('Groq failover succeeded.'));
