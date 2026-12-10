@@ -62,7 +62,7 @@ function Sidebar({ page, setPage, progress, mobileOpen, closeMobile, onPractice,
         {nav.map(item => { const Icon = item.icon; const active = page === item.id || (page === 'language-workspace' && item.id === 'programming-languages'); return <button key={item.id} className={`nav-item ${active ? 'active' : ''}`} onClick={() => { item.action?.(); closeMobile(); }}><Icon size={19} /><span>{item.label}</span>{item.id === 'progress' && <span className="nav-count">{progress.solvedIds.length}</span>}</button>; })}
       </nav>
       <div className="sidebar-spacer" />
-      <div className="sidebar-powered"><div className="powered-label">Powered by</div><div className="gemini-mark"><Sparkles size={18} /> <b>Gemini</b></div><div className="sidebar-credit">Made with <span>♥</span> by <b>Aditya</b></div></div>
+      <div className="sidebar-powered"><div className="powered-label">Powered by</div><div className="gemini-mark"><Sparkles size={18} /> <b>Reze AI</b></div><div className="sidebar-credit">Made with <span>♥</span> by <b>Aditya</b></div></div>
     </aside>
   </>;
 }
