@@ -2,7 +2,7 @@ import { cleanInput } from './cloud-store.js';
 
 const env = (key, fallback = '') => String(process.env[key] || fallback).trim();
 
-function buildSystemPrompt({ subject, language, mode, turnCount = 1 }) {
+function buildSystemPrompt({ subject, language, mode, bugHuntStart = false }) {
   const selectedLanguage = cleanInput(language, 80);
   const selectedSubject = cleanInput(subject, 80) || 'General study';
   const specialist = selectedLanguage
@@ -286,7 +286,7 @@ export async function* streamRezeResponse({ subject, language, mode, messages, s
     error.statusCode = 400;
     throw error;
   }
-  const systemPrompt = buildSystemPrompt({ subject, language, mode, turnCount: conversation.length });
+  const latestUserMessage = [...conversation].reverse().find(item => item.role === 'user')?.content || '';\n  const systemPrompt = buildSystemPrompt({ subject, language, mode, bugHuntStart: /^start a bug hunt challenge/i.test(latestUserMessage) });
   const plans = providerPlans();
   let partial = '';
   let hasYielded = false;
