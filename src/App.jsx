@@ -352,7 +352,7 @@ function QuickDoubt({ open, onClose }) {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || ('Tutor API returned HTTP ' + res.status + '.'));
       if (!data.guidance) throw new Error('The tutor API returned an empty response. Please try again.');
-      setMessages(prev => [...prev, { role: 'assistant', content: data.guidance }]);
+      setMessages(prev => [...prev, { role: 'assistant', content: data.guidance, mode: data.mode }]);
     } catch (error) {
       const message = error?.name === 'AbortError'
         ? 'The request timed out while waiting for the tutor service. Please try again.'
@@ -395,9 +395,9 @@ function QuickDoubt({ open, onClose }) {
           {messages.map((message, index) => message.role === 'user'
             ? <div className="quick-chat-user-row" key={index}><div className="quick-chat-user-bubble">{message.content}</div></div>
             : <div className="quick-chat-assistant-row" key={index}>
-                <div className="quick-chat-assistant-label"><Mascot mood="encourage" /><div><b>Reze</b><span>Study companion</span></div></div>
+                <div className="quick-chat-assistant-label"><Mascot mood="encourage" /><div><b>Reze</b><span>{message.mode === 'fallback' ? 'Built-in quick answer' : 'Study companion'}</span></div></div>
                 <section className="terminal-panel">
-                  <div className="terminal-topbar"><div className="terminal-lights"><i /><i /><i /></div><span>REZE OUTPUT</span><span className="terminal-state">COMPLETE</span></div>
+                  <div className="terminal-topbar"><div className="terminal-lights"><i /><i /><i /></div><span>REZE OUTPUT</span><span className="terminal-state">{message.mode === 'fallback' ? 'OFFLINE ANSWER' : 'COMPLETE'}</span></div>
                   <div className="terminal-content">{renderTutorOutput(message.content)}</div>
                 </section>
               </div>
