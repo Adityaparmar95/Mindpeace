@@ -104,6 +104,8 @@ export default function RezeChat({
           language,
           mode,
           messages: conversation,
+          chatSessionId,
+          bugHuntId: mode === 'bug-hunt' ? bugHuntIdRef.current : '',
         }),
         signal: controller.signal,
       });
@@ -118,7 +120,6 @@ export default function RezeChat({
       const decoder = new TextDecoder();
       let buffer = '';
       let receivedText = false;
-      let assistantResponseText = '';
 
       const applyFrame = frame => {
         const parsed = parseSseFrame(frame);
@@ -130,7 +131,6 @@ export default function RezeChat({
           setStatus('Bug Hunt complete · +50 XP');
         } else if (parsed.event === 'token' && typeof parsed.payload.text === 'string') {
           receivedText = true;
-          assistantResponseText += parsed.payload.text;
           setStatus('');
           setMessages(previous => {
             const next = [...previous];
