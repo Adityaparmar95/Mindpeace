@@ -45,7 +45,7 @@ function ProgressBar({ value = 0, color = 'red', height = 7 }) {
   return <div className="progress-track" style={{ height }}><div className={`progress-fill ${color}`} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} /></div>;
 }
 
-function Sidebar({ page, setPage, progress, mobileOpen, closeMobile, onPractice, demoMode }) {
+function Sidebar({ page, setPage, progress, mobileOpen, closeMobile, onPractice }) {
   const nav = [
     { id: 'home', label: 'Home', icon: Home, action: () => setPage('home') },
     { id: 'practice', label: 'Practice', icon: Play, action: onPractice },
@@ -91,7 +91,7 @@ function Header({ title, onMenu, theme, setTheme, onPage, onLogin, onSignup }) {
     </div>
   </header>;
 }
-function Dashboard({ progress, onStartTopic, setPage, openDoubt, onOpenProgramming, onDemoMode }) {
+function Dashboard({ progress, onStartTopic, setPage, openDoubt, onOpenProgramming }) {
   const solved = progress.solvedIds.length;
   const total = allQuestions.length;
   const percentage = Math.round((solved / total) * 100);
@@ -362,13 +362,12 @@ export default function App() {
   function persistProgress(next) {
     setProgress(next);
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch {}
-    if (!demoMode) {
-      fetch('/api/progress', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(next),
-      }).catch(() => {});
-    }
+    fetch('/api/progress', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(next),
+    }).catch(() => {});
   }
 
   function startTopic(subject, topic) {
@@ -378,20 +377,6 @@ export default function App() {
   function openProgrammingHub() {
     setSelectedLanguage(null);
     setPage('programming-languages');
-  }
-
-  function enterDemoMode() {
-    setDemoMode(true);
-    setSelectedLanguage(null);
-    setPractice(null);
-    setDoubtOpen(false);
-    setPage('programming-languages');
-  }
-
-  function exitDemoMode() {
-    setDemoMode(false);
-    setSelectedLanguage(null);
-    setPage('home');
   }
 
   function recordQuestion(question, attempts, wasRevealed = false) {
@@ -460,7 +445,7 @@ export default function App() {
         setPage={setPage}
         openDoubt={() => setDoubtOpen(true)}
         onOpenProgramming={openProgrammingHub}
-        onDemoMode={enterDemoMode}
+       
       />}
       {(page === 'subjects' || page === 'practice') && <SubjectsPage progress={progress} onStartTopic={startTopic} />}
       {page === 'programming-languages' && <ProgrammingLanguagesPage onChoose={language => { setSelectedLanguage(language); setPage('language-workspace'); }} onDemoMode={enterDemoMode} />}
