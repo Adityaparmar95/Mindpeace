@@ -8,6 +8,8 @@ import {
   Target, Trophy, X, Zap, Leaf, Calculator, BookMarked, RotateCcw, Moon, Sun, Info,
 } from 'lucide-react';
 import { subjects, allQuestions } from './data/curriculum.js';
+import RezeChat from './components/RezeChat.jsx';
+import { ProgrammingLanguagesPage, LanguageWorkspacePage } from './components/ProgrammingLanguages.jsx';
 
 const STORAGE_KEY = 'mindbridge-progress-v1';
 
@@ -42,10 +44,11 @@ function ProgressBar({ value = 0, color = 'red', height = 7 }) {
   return <div className="progress-track" style={{ height }}><div className={`progress-fill ${color}`} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} /></div>;
 }
 
-function Sidebar({ page, setPage, progress, mobileOpen, closeMobile, onPractice }) {
+function Sidebar({ page, setPage, progress, mobileOpen, closeMobile, onPractice, demoMode }) {
   const nav = [
     { id: 'home', label: 'Home', icon: Home, action: () => setPage('home') },
     { id: 'practice', label: 'Practice', icon: Play, action: onPractice },
+    { id: 'programming-languages', label: 'Programming Languages', icon: Code2, action: () => setPage('programming-languages') },
     { id: 'progress', label: 'My Progress', icon: BarChart3, action: () => setPage('progress') },
     { id: 'subjects', label: 'Subjects', icon: BookOpen, action: () => setPage('subjects') },
     { id: 'settings', label: 'Settings', icon: Settings2, action: () => setPage('settings') },
@@ -64,7 +67,7 @@ function Sidebar({ page, setPage, progress, mobileOpen, closeMobile, onPractice 
   </>;
 }
 
-function Header({ title, onMenu, progress, theme, setTheme }) {
+function Header({ title, onMenu, progress, theme, setTheme, demoMode, onDemoMode, onExitDemo }) {
   return <header className="topbar">
     <button className="icon-button mobile-menu" onClick={onMenu} aria-label="Open menu"><Menu size={19} /></button>
     <div className="breadcrumb"><span>Mindbridge</span><ChevronRight size={14} /><b>{title}</b></div>
@@ -72,12 +75,13 @@ function Header({ title, onMenu, progress, theme, setTheme }) {
       <button className="theme-toggle" onClick={() => setTheme(theme === 'day' ? 'night' : 'day')} aria-label={`Switch to ${theme === 'day' ? 'night' : 'day'} mode`} title={`Switch to ${theme === 'day' ? 'night' : 'day'} mode`}>
         {theme === 'day' ? <Moon size={17} /> : <Sun size={17} />}<span>{theme === 'day' ? 'Night mode' : 'Day mode'}</span>
       </button>
-      <div className="profile-pill"><span className="profile-avatar">A</span><b>Aditya</b><ChevronDown size={14} /></div>
+      <button className="demo-mode-button" onClick={demoMode ? onExitDemo : onDemoMode}><Sparkles size={14} /> {demoMode ? 'Exit demo' : 'Guest demo'}</button>
+      <div className="profile-pill"><span className="profile-avatar">{demoMode ? 'G' : 'A'}</span><b>{demoMode ? 'Guest' : 'Aditya'}</b><ChevronDown size={14} /></div>
     </div>
   </header>;
 }
 
-function Dashboard({ progress, onStartTopic, setPage, openDoubt }) {
+function Dashboard({ progress, onStartTopic, setPage, openDoubt, onOpenProgramming, onDemoMode }) {
   const solved = progress.solvedIds.length;
   const total = allQuestions.length;
   const percentage = Math.round((solved / total) * 100);
@@ -106,6 +110,13 @@ function Dashboard({ progress, onStartTopic, setPage, openDoubt }) {
       </div>
     </section>
 
+    <section className="programming-spotlight">
+      <div className="programming-spotlight-icon"><Code2 size={23} /></div>
+      <div><span className="section-kicker">YOUR DEVELOPER LAB</span><h2>Build something real with Reze.</h2><p>10 language specialists for code, debugging and concepts.</p></div>
+      <button className="programming-spotlight-open" onClick={onOpenProgramming}>Explore workspaces <ArrowRight size={15} /></button>
+      <button className="programming-spotlight-demo" onClick={onDemoMode}><Sparkles size={15} /> Judge demo</button>
+    </section>
+
     <section className="subject-showcase panel-glass">
       <div className="showcase-heading"><div><span className="heading-star">✦</span><div><h2>Choose a Subject</h2><p>Select a subject to start your learning journey</p></div></div><button className="text-button" onClick={() => setPage('subjects')}>Explore all subjects <ArrowRight size={15} /></button></div>
       <div className="showcase-subjects">{subjects.slice(0, 6).map((subject, index) => { const Icon = subjectIcons[subject.icon] || BookOpen; const ids = subject.topics.flatMap(topic => topic.questions.map(q => q.id)); const count = ids.filter(id => progress.solvedIds.includes(id)).length; return <button key={subject.id} className={`showcase-subject ${index === 0 ? 'featured' : ''}`} onClick={() => onStartTopic(subject, subject.topics[0])}><Icon size={27} /><b>{subject.name}</b><span>{index === 0 ? '(Code Smarter)' : subject.eyebrow.split(' · ')[0]}</span><small>{count}/{ids.length} mastered</small></button>; })}</div>
@@ -129,6 +140,7 @@ function Dashboard({ progress, onStartTopic, setPage, openDoubt }) {
         <button className="quick-action" onClick={() => onStartTopic(subjects[0], firstTopic)}><span className="quick-action-icon"><Target size={17} /></span><span><b>Take a Quiz</b><small>Test your knowledge</small></span><ChevronRight size={17} /></button>
         <button className="quick-action" onClick={() => setPage('progress')}><span className="quick-action-icon"><BarChart3 size={17} /></span><span><b>View Progress</b><small>Track your performance</small></span><ChevronRight size={17} /></button>
         <button className="quick-action" onClick={() => setPage('subjects')}><span className="quick-action-icon"><BookOpen size={17} /></span><span><b>Explore Subjects</b><small>Discover more topics</small></span><ChevronRight size={17} /></button>
+        <button className="quick-action" onClick={onOpenProgramming}><span className="quick-action-icon"><Code2 size={17} /></span><span><b>Programming Languages</b><small>Open specialist workspaces</small></span><ChevronRight size={17} /></button>
       </div>
 
       <div className="dashboard-panel tutor-promo-panel">
@@ -273,160 +285,28 @@ function TutorModal({ practice, onClose, onNext, onSolved, progress, open, revea
   </div>;
 }
 
-function renderTutorOutput(value) {
-  const parts = [];
-  const source = String(value || '');
-  const codePattern = /```([\w+#.-]*)\n([\s\S]*?)```/g;
-  let lastIndex = 0;
-  let match;
-  while ((match = codePattern.exec(source)) !== null) {
-    if (match.index > lastIndex) parts.push({ type: 'text', value: source.slice(lastIndex, match.index) });
-    parts.push({ type: 'code', language: match[1] || 'text', value: match[2].replace(/\n$/, '') });
-    lastIndex = codePattern.lastIndex;
-  }
-  if (lastIndex < source.length) parts.push({ type: 'text', value: source.slice(lastIndex) });
-  return parts.map((part, index) => {
-    if (part.type === 'code') return <div className="terminal-code" key={index}><div className="terminal-code-label">{part.language}</div><pre><code>{part.value}</code></pre></div>;
-    return part.value.split('\n').map((line, lineIndex) => {
-      const trimmed = line.trim();
-      if (!trimmed) return <div className="terminal-spacer" key={`${index}-${lineIndex}`} />;
-      if (trimmed.startsWith('### ')) return <h4 className="terminal-heading" key={`${index}-${lineIndex}`}>{trimmed.slice(4)}</h4>;
-      if (trimmed.startsWith('## ')) return <h3 className="terminal-heading" key={`${index}-${lineIndex}`}>{trimmed.slice(3)}</h3>;
-      if (trimmed.startsWith('# ')) return <h3 className="terminal-heading" key={`${index}-${lineIndex}`}>{trimmed.slice(2)}</h3>;
-      if (/^[-*] /.test(trimmed)) return <div className="terminal-list-item" key={`${index}-${lineIndex}`}>• {trimmed.slice(2)}</div>;
-      return <p className="terminal-paragraph" key={`${index}-${lineIndex}`}>{line}</p>;
-    });
-  });
-}
-
 function QuickDoubt({ open, onClose }) {
-  const [subject, setSubject] = useState('Mathematics');
-  const [question, setQuestion] = useState('');
-  const [draft, setDraft] = useState('');
-  const [messages, setMessages] = useState([]);
-  const [requestError, setRequestError] = useState('');
-  const [loading, setLoading] = useState(false);
-  const chatEndRef = useRef(null);
-
+  const [subject, setSubject] = useState('Computer Science');
   useEffect(() => {
-    if (open) {
-      setQuestion('');
-      setDraft('');
-      setMessages([]);
-      setRequestError('');
-      setLoading(false);
-    }
+    if (open) setSubject('Computer Science');
   }, [open]);
-
-  useEffect(() => {
-    if (open) chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages, loading, requestError, open]);
-
-  async function ask() {
-    const text = (messages.length ? draft : question).trim();
-    if (!text || loading) return;
-
-    const previousMessages = messages;
-    setMessages(prev => [...prev, { role: 'user', content: text }]);
-    setQuestion('');
-    setDraft('');
-    setLoading(true);
-    setRequestError('');
-
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 25_000);
-    try {
-      const res = await fetch('/api/tutor/ask', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          subject,
-          question: text,
-          history: previousMessages.map(message => ({
-            role: message.role,
-            content: message.content,
-          })),
-        }),
-        signal: controller.signal,
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || ('Tutor API returned HTTP ' + res.status + '.'));
-      if (!data.guidance) throw new Error('The tutor API returned an empty response. Please try again.');
-      setMessages(prev => [...prev, { role: 'assistant', content: data.guidance, mode: data.mode }]);
-    } catch (error) {
-      const message = error?.name === 'AbortError'
-        ? 'The request timed out while waiting for the tutor service. Please try again.'
-        : (error?.message || 'An unexpected error occurred while contacting the tutor service.');
-      setRequestError(message);
-    } finally {
-      clearTimeout(timeoutId);
-      setLoading(false);
-    }
-  }
-
   if (!open) return null;
-  const hasConversation = messages.length > 0;
-  return <div className="modal-backdrop doubt-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-    <section className="doubt-modal" role="dialog" aria-modal="true" aria-label="Chat with Reze">
+
+  return <div className="modal-backdrop doubt-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+    <section className="doubt-modal reze-modal" role="dialog" aria-modal="true" aria-label="Chat with Reze">
       <div className="doubt-header">
         <div className="doubt-header-mascot"><Mascot mood="greeting" /></div>
-        <div>
-          <div className="section-kicker">YOUR AI STUDY COMPANION</div>
-          <h2>{hasConversation ? 'Chat with Reze' : 'What are you stuck on?'}</h2>
-          <p>{hasConversation ? 'Keep the conversation going. Ask a follow-up whenever you need.' : "Tell me where it gets confusing. We'll work it out together."}</p>
-        </div>
+        <div><div className="section-kicker">YOUR AI STUDY COMPANION</div><h2>Chat with Reze</h2><p>Ask anything. Follow up naturally. Reze remembers the conversation.</p></div>
         <button className="icon-button" onClick={onClose} aria-label="Close tutor"><X size={19} /></button>
       </div>
-
       <label className="form-label">SUBJECT
-        <select value={subject} onChange={e => setSubject(e.target.value)}>{subjects.map(s => <option key={s.id}>{s.name}</option>)}</select>
+        <select value={subject} onChange={event => setSubject(event.target.value)}>{subjects.map(item => <option key={item.id}>{item.name}</option>)}</select>
       </label>
-
-      {!hasConversation ? <>
-        <label className="form-label">YOUR QUESTION
-          <textarea value={question} onChange={e => setQuestion(e.target.value)} placeholder="Paste a question, describe an error, or explain what you don't understand…" rows={4} />
-        </label>
-        <div className="doubt-modal-footer">
-          <span><ShieldCheck size={13} /> Reze can explain concepts, solve examples and help debug code.</span>
-          <button className="primary-button" onClick={ask} disabled={!question.trim() || loading}>{loading ? 'Thinking…' : 'Ask Reze'} <ArrowRight size={15} /></button>
-        </div>
-      </> : <>
-        <div className="quick-chat-thread" role="log" aria-live="polite" aria-label="Conversation with Reze">
-          {messages.map((message, index) => message.role === 'user'
-            ? <div className="quick-chat-user-row" key={index}><div className="quick-chat-user-bubble">{message.content}</div></div>
-            : <div className="quick-chat-assistant-row" key={index}>
-                <div className="quick-chat-assistant-label"><Mascot mood="encourage" /><div><b>Reze</b><span>{message.mode === 'fallback' ? 'Built-in quick answer' : 'Study companion'}</span></div></div>
-                <section className="terminal-panel">
-                  <div className="terminal-topbar"><div className="terminal-lights"><i /><i /><i /></div><span>REZE OUTPUT</span><span className="terminal-state">{message.mode === 'fallback' ? 'OFFLINE ANSWER' : 'COMPLETE'}</span></div>
-                  <div className="terminal-content">{renderTutorOutput(message.content)}</div>
-                </section>
-              </div>
-          )}
-          {loading && <div className="quick-chat-assistant-row">
-            <div className="quick-chat-assistant-label"><Mascot mood="thinking" /><div><b>Reze</b><span>Thinking</span></div></div>
-            <section className="terminal-panel"><div className="terminal-topbar"><div className="terminal-lights"><i /><i /><i /></div><span>REZE OUTPUT</span><span className="terminal-state">GENERATING</span></div><div className="terminal-content"><div className="terminal-loading"><span /><span /><span /> Reze is preparing your answer…</div></div></section>
-          </div>}
-          {requestError && <p className="terminal-error quick-chat-error" role="alert">{requestError}</p>}
-          <div ref={chatEndRef} />
-        </div>
-
-        <div className="quick-chat-composer">
-          <textarea
-            value={draft}
-            onChange={e => setDraft(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(); } }}
-            placeholder="Message Reze… Ask a follow-up or change the question."
-            rows={2}
-            disabled={loading}
-            aria-label="Message Reze"
-          />
-          <button className="quick-chat-send" onClick={ask} disabled={!draft.trim() || loading} aria-label="Send message"><Send size={17} /></button>
-          <span className="quick-chat-composer-hint">Enter to send · Shift + Enter for a new line</span>
-        </div>
-      </>}
+      <RezeChat subject={subject} welcome="Hi! I’m Reze. Ask me a question, paste your code or tell me what you’re trying to understand." />
     </section>
   </div>;
 }
+
 export default function App() {
   const [page, setPage] = useState('home');
   const [progress, setProgress] = useState(readProgress);
@@ -481,6 +361,148 @@ export default function App() {
       {page === 'settings' && <SettingsPage theme={theme} setTheme={setTheme} />}
       {page === 'about' && <AboutPage />}
       <footer className="app-footer"><span>© 2026 Mindbridge</span><span>Teach, Don’t Tell <span className="footer-heart">✦</span></span><span className="api-status"><span className={`api-dot ${apiMode}`} /> {apiMode === 'gemini' ? 'AI tutor connected' : 'Interactive demo mode'}</span></footer>
+    </main>
+    {practice && <TutorModal key={practice.key} practice={practice} onClose={() => setPractice(null)} onSolved={recordQuestion} progress={progress} revealAfter={revealAfter} open />}
+    <QuickDoubt open={doubtOpen} onClose={() => setDoubtOpen(false)} />
+  </div>;
+}export default function App() {
+  const [page, setPage] = useState('home');
+  const [progress, setProgress] = useState(readProgress);
+  const [practice, setPractice] = useState(null);
+  const [doubtOpen, setDoubtOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [apiMode, setApiMode] = useState('demo');
+  const [revealAfter, setRevealAfter] = useState(3);
+  const [demoMode, setDemoMode] = useState(false);
+  const [selectedLanguage, setSelectedLanguage] = useState(null);
+  const [theme, setTheme] = useState(() => {
+    try { return localStorage.getItem('mindbridge-theme-v1') || 'day'; } catch { return 'day'; }
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem('mindbridge-theme-v1', theme); } catch {}
+  }, [theme]);
+
+  useEffect(() => {
+    fetch('/api/health').then(res => res.json()).then(data => {
+      setApiMode(data.aiConfigured ? 'gemini' : 'demo');
+      setRevealAfter(Math.max(3, Math.min(5, Number(data.revealAfter) || 3)));
+    }).catch(() => setApiMode('demo'));
+    fetch('/api/progress').then(res => res.json()).then(data => {
+      if (data.progress) setProgress({ ...defaultProgress, ...data.progress });
+    }).catch(() => {});
+  }, []);
+
+  function persistProgress(next) {
+    setProgress(next);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch {}
+    if (!demoMode) {
+      fetch('/api/progress', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(next),
+      }).catch(() => {});
+    }
+  }
+
+  function startTopic(subject, topic) {
+    setPractice({ subject, topic, key: subject.id + '-' + topic.id + '-' + Date.now() });
+  }
+
+  function openProgrammingHub() {
+    setSelectedLanguage(null);
+    setPage('programming-languages');
+  }
+
+  function enterDemoMode() {
+    setDemoMode(true);
+    setSelectedLanguage(null);
+    setPractice(null);
+    setDoubtOpen(false);
+    setPage('programming-languages');
+  }
+
+  function exitDemoMode() {
+    setDemoMode(false);
+    setSelectedLanguage(null);
+    setPage('home');
+  }
+
+  function recordQuestion(question, attempts, wasRevealed = false) {
+    const next = {
+      ...progress,
+      attempts: progress.attempts + Math.max(1, Number(attempts) || 1),
+      wrongAttempts: (progress.wrongAttempts || 0) + (wasRevealed ? Number(attempts) : Math.max(0, Number(attempts) - 1)),
+      hintsUsed: (progress.hintsUsed || 0) + Math.max(0, Number(attempts) - 1),
+      recent: [...progress.recent],
+    };
+    const alreadySolved = next.solvedIds.includes(question.id);
+    if (wasRevealed) {
+      if (!next.revealedIds.includes(question.id)) next.revealedIds = [...next.revealedIds, question.id];
+    } else if (!alreadySolved) {
+      next.solvedIds = [...next.solvedIds, question.id];
+      next.xp += 20;
+    }
+    next.recent.unshift({
+      id: question.id,
+      title: question.prompt.length > 54 ? question.prompt.slice(0, 51) + '…' : question.prompt,
+      topic: practice?.topic.name || question.topicName || 'Practice',
+      status: wasRevealed ? 'revealed' : 'solved',
+      when: 'Just now',
+    });
+    next.recent = next.recent.slice(0, 12);
+    persistProgress(next);
+  }
+
+  const titleByPage = {
+    home: 'Home',
+    subjects: 'Subjects',
+    progress: 'My Progress',
+    settings: 'Settings',
+    about: 'About',
+    practice: 'Practice',
+    'programming-languages': 'Programming Languages',
+    'language-workspace': selectedLanguage ? selectedLanguage.name + ' Studio' : 'Language Workspace',
+  };
+  const headerTitle = titleByPage[page] || 'Mindbridge';
+
+  return <div className={'app-shell theme-' + theme} data-theme={theme}>
+    <Sidebar
+      page={page}
+      setPage={setPage}
+      progress={progress}
+      mobileOpen={mobileOpen}
+      closeMobile={() => setMobileOpen(false)}
+      demoMode={demoMode}
+      onPractice={() => { setPage('practice'); startTopic(subjects[0], subjects[0].topics[0]); }}
+    />
+    <main className="main-area">
+      <Header
+        title={headerTitle}
+        onMenu={() => setMobileOpen(true)}
+        progress={progress}
+        theme={theme}
+        setTheme={setTheme}
+        demoMode={demoMode}
+        onDemoMode={enterDemoMode}
+        onExitDemo={exitDemoMode}
+      />
+      {page === 'home' && <Dashboard
+        progress={progress}
+        onStartTopic={startTopic}
+        setPage={setPage}
+        openDoubt={() => setDoubtOpen(true)}
+        onOpenProgramming={openProgrammingHub}
+        onDemoMode={enterDemoMode}
+      />}
+      {(page === 'subjects' || page === 'practice') && <SubjectsPage progress={progress} onStartTopic={startTopic} />}
+      {page === 'programming-languages' && <ProgrammingLanguagesPage onChoose={language => { setSelectedLanguage(language); setPage('language-workspace'); }} onDemoMode={enterDemoMode} />}
+      {page === 'language-workspace' && <LanguageWorkspacePage language={selectedLanguage} onBack={openProgrammingHub} />}
+      {page === 'progress' && <ProgressPage progress={progress} setPage={setPage} />}
+      {page === 'settings' && <SettingsPage theme={theme} setTheme={setTheme} />}
+      {page === 'about' && <AboutPage />}
+      <footer className="app-footer"><span>© 2026 Mindbridge</span><span>Teach, Don’t Tell <span className="footer-heart">✦</span></span><span className="api-status"><span className={'api-dot ' + apiMode} /> {apiMode === 'gemini' ? 'AI tutor connected' : 'Interactive demo mode'}</span></footer>
     </main>
     {practice && <TutorModal key={practice.key} practice={practice} onClose={() => setPractice(null)} onSolved={recordQuestion} progress={progress} revealAfter={revealAfter} open />}
     <QuickDoubt open={doubtOpen} onClose={() => setDoubtOpen(false)} />
