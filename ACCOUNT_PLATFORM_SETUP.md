@@ -43,10 +43,10 @@ Passwords are hashed with Node.js scrypt (memory-hard, salted and timing-safe ve
 
 ## Optional verified Gmail linking
 Gmail linking is optional and does not change username/password sign-in. To enable it:
-1. Run `supabase/gmail-linking.sql` once after `account-platform.sql`.
-2. In Vercel Project -> Settings -> Environment Variables, add `RESEND_API_KEY` and `RESEND_FROM_EMAIL`.
-3. Verify the sender domain in Resend and set `RESEND_FROM_EMAIL` to an address on that verified domain.
-4. Redeploy the existing Vercel project.
+1. Run `supabase/gmail-linking.sql` once after `account-platform.sql`.\n2. Run `supabase/hackathon-awards.sql` after `account-platform.sql` to enable idempotent, server-authoritative Bug Hunt XP awards.
+3. In Vercel Project -> Settings -> Environment Variables, add `RESEND_API_KEY` and `RESEND_FROM_EMAIL`.
+4. Verify the sender domain in Resend and set `RESEND_FROM_EMAIL` to an address on that verified domain.
+5. Redeploy the existing Vercel project.
 
 The Profile tab sends a six-digit, ten-minute verification code and marks Gmail as linked only after the code is checked server-side. This is verified email linking, not Google OAuth access to a Gmail mailbox. If the Resend variables are absent, the username/password account remains usable and the UI reports that email verification is not configured.
 
