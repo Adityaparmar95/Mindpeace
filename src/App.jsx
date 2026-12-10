@@ -276,18 +276,18 @@ function TutorModal({ practice, onClose, onNext, onSolved, progress, open, revea
 function renderTutorOutput(value) {
   const parts = [];
   const source = String(value || '');
-  const codePattern = /```([\\w+#.-]*)\\n([\\s\\S]*?)```/g;
+  const codePattern = /```([\w+#.-]*)\n([\s\\S]*?)```/g;
   let lastIndex = 0;
   let match;
   while ((match = codePattern.exec(source)) !== null) {
     if (match.index > lastIndex) parts.push({ type: 'text', value: source.slice(lastIndex, match.index) });
-    parts.push({ type: 'code', language: match[1] || 'text', value: match[2].replace(/\\n$/, '') });
+    parts.push({ type: 'code', language: match[1] || 'text', value: match[2].replace(/\n$/, '') });
     lastIndex = codePattern.lastIndex;
   }
   if (lastIndex < source.length) parts.push({ type: 'text', value: source.slice(lastIndex) });
   return parts.map((part, index) => {
     if (part.type === 'code') return <div className="terminal-code" key={index}><div className="terminal-code-label">{part.language}</div><pre><code>{part.value}</code></pre></div>;
-    return part.value.split('\\n').map((line, lineIndex) => {
+    return part.value.split('\n').map((line, lineIndex) => {
       const trimmed = line.trim();
       if (!trimmed) return <div className="terminal-spacer" key={`${index}-${lineIndex}`} />;
       if (trimmed.startsWith('### ')) return <h4 className="terminal-heading" key={`${index}-${lineIndex}`}>{trimmed.slice(4)}</h4>;
