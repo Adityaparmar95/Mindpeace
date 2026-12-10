@@ -51,7 +51,7 @@ async function startGmailVerification(req) {
   const user = await getAccountUser(req);
   const input = readJson(req);
   const email = cleanInput(input.email, 160).toLowerCase();
-  if (!/^[^\\s@]+@gmail\\.com$/i.test(email)) {
+  if (!/^[a-z0-9._+]+@gmail\.com$/i.test(email)) {
     const error = new Error('Enter a valid Gmail address ending in @gmail.com.');
     error.statusCode = 400;
     throw error;
@@ -108,7 +108,7 @@ async function verifyGmailCode(req) {
   const input = readJson(req);
   const email = cleanInput(input.email, 160).toLowerCase();
   const code = cleanInput(input.code, 6);
-  if (!/^[^\\s@]+@gmail\\.com$/i.test(email) || !/^\\d{6}$/.test(code)) {
+  if (!/^[a-z0-9._+]+@gmail\.com$/i.test(email)) {
     const error = new Error('Enter the Gmail address and its 6-digit verification code.');
     error.statusCode = 400;
     throw error;
