@@ -124,7 +124,6 @@ function Dashboard({ progress, onStartTopic, setPage, openDoubt, onOpenProgrammi
       <div className="programming-spotlight-icon"><Code2 size={23} /></div>
       <div><span className="section-kicker">YOUR DEVELOPER LAB</span><h2>Build something real with Reze.</h2><p>10 language specialists for code, debugging and concepts.</p></div>
       <button className="programming-spotlight-open" onClick={onOpenProgramming}>Explore workspaces <ArrowRight size={15} /></button>
-      <button className="programming-spotlight-demo" onClick={onDemoMode}><Sparkles size={15} /> Judge demo</button>
     </section>
 
     <section className="subject-showcase panel-glass">
@@ -332,9 +331,8 @@ export default function App() {
   const [practice, setPractice] = useState(null);
   const [doubtOpen, setDoubtOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [apiMode, setApiMode] = useState('demo');
+  const [apiMode, setApiMode] = useState('checking');
   const [revealAfter, setRevealAfter] = useState(3);
-  const [demoMode, setDemoMode] = useState(false);
   const [accountAuthMode, setAccountAuthMode] = useState('login');
   const [selectedLanguage, setSelectedLanguage] = useState(null);
   const [theme, setTheme] = useState(() => {
@@ -351,9 +349,9 @@ export default function App() {
       if (data.progress) setProgress({ ...defaultProgress, ...data.progress });
     }).catch(() => {});
     fetch('/api/health').then(res => res.json()).then(data => {
-      setApiMode(data.aiConfigured ? 'gemini' : 'demo');
+      setApiMode(data.aiConfigured ? 'ready' : 'offline');
       setRevealAfter(Math.max(3, Math.min(5, Number(data.revealAfter) || 3)));
-    }).catch(() => setApiMode('demo'));
+    }).catch(() => setApiMode('offline'));
     loadProgress();
     window.addEventListener('mindbridge-account-changed', loadProgress);
     return () => window.removeEventListener('mindbridge-account-changed', loadProgress);
@@ -425,7 +423,6 @@ export default function App() {
       progress={progress}
       mobileOpen={mobileOpen}
       closeMobile={() => setMobileOpen(false)}
-      demoMode={demoMode}
       onPractice={() => { setPage('practice'); startTopic(subjects[0], subjects[0].topics[0]); }}
     />
     <main className="main-area">
@@ -448,13 +445,13 @@ export default function App() {
        
       />}
       {(page === 'subjects' || page === 'practice') && <SubjectsPage progress={progress} onStartTopic={startTopic} />}
-      {page === 'programming-languages' && <ProgrammingLanguagesPage onChoose={language => { setSelectedLanguage(language); setPage('language-workspace'); }} onDemoMode={enterDemoMode} />}
+      {page === 'programming-languages' && <ProgrammingLanguagesPage onChoose={language => { setSelectedLanguage(language); setPage('language-workspace'); }} />}
       {page === 'language-workspace' && <LanguageWorkspacePage language={selectedLanguage} onBack={openProgrammingHub} />}
       {page === 'progress' && <ProgressPage progress={progress} setPage={setPage} />}
       {page === 'account' && <AccountHub initialMode={accountAuthMode} />}
       {page === 'settings' && <SettingsPage theme={theme} setTheme={setTheme} />}
       {page === 'about' && <AboutPage />}
-      <footer className="app-footer"><span>© 2026 Mindbridge</span><span>Teach, Don’t Tell <span className="footer-heart">✦</span></span><span className="api-status"><span className={'api-dot ' + apiMode} /> {apiMode === 'gemini' ? 'AI providers configured' : 'Interactive demo mode'}</span></footer>
+      <footer className="app-footer"><span>© 2026 Mindbridge</span><span>Teach, Don’t Tell <span className="footer-heart">✦</span></span><span className="api-status"><span className={'api-dot ' + apiMode} /> {apiMode === 'ready' ? 'AI providers configured' : apiMode === 'checking' ? 'Checking AI services' : 'AI service unavailable'}</span></footer>
     </main>
     {practice && <TutorModal key={practice.key} practice={practice} onClose={() => setPractice(null)} onSolved={recordQuestion} progress={progress} revealAfter={revealAfter} open />}
     <QuickDoubt open={doubtOpen} onClose={() => setDoubtOpen(false)} />
