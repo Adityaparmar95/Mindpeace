@@ -5,4 +5,4 @@ alter table public.mindbridge_feedback
 
 alter table public.mindbridge_feedback
   add constraint mindbridge_feedback_category_check
-  check (category in ('UI & Motion','Bug Report','Feature Idea','General Feedback'));
+  check (category in ('UI & Motion','Bug Report','Feature Idea','General Feedback','AI / Code Quality'));
