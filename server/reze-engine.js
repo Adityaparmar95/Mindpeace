@@ -286,7 +286,8 @@ export async function* streamRezeResponse({ subject, language, mode, messages, s
     error.statusCode = 400;
     throw error;
   }
-  const latestUserMessage = [...conversation].reverse().find(item => item.role === 'user')?.content || '';\n  const systemPrompt = buildSystemPrompt({ subject, language, mode, bugHuntStart: /^start a bug hunt challenge/i.test(latestUserMessage) });
+  const latestUserMessage = [...conversation].reverse().find(item => item.role === 'user')?.content || '';
+  const systemPrompt = buildSystemPrompt({ subject, language, mode, bugHuntStart: /^start a bug hunt challenge/i.test(latestUserMessage) });
   const plans = providerPlans();
   let partial = '';
   let hasYielded = false;
