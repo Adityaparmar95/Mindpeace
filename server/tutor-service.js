@@ -6,7 +6,7 @@ const GEMINI_API_KEY = () => process.env.GEMINI_API_KEY || '';
 const GEMINI_MODEL = () => process.env.GEMINI_MODEL || 'gemini-3.8-flash';
 const REVEAL_AFTER = () => Math.min(5, Math.max(3, Number(process.env.REVEAL_AFTER_ATTEMPTS || 3)));
 
-async function geminiGenerate(systemPrompt, userPrompt, maxOutputTokens = 280) {
+async function geminiGenerate(systemPrompt, userPrompt, maxOutputTokens = 512, responseSchema) {
   const apiKey = GEMINI_API_KEY();
   if (!apiKey) return null;
   const model = GEMINI_MODEL();
@@ -17,19 +17,42 @@ async function geminiGenerate(systemPrompt, userPrompt, maxOutputTokens = 280) {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: systemPrompt }] },
       contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-      generationConfig: { temperature: 0.25, maxOutputTokens, responseMimeType: 'application/json' },
+      generationConfig: {
+        maxOutputTokens: Math.max(512, maxOutputTokens),
+        responseMimeType: 'application/json',
+        responseSchema,
+        thinkingConfig: { thinkingLevel: 'LOW' },
+      },
     }),
     signal: AbortSignal.timeout(20_000),
   });
   if (!response.ok) {
     const detail = await response.text();
-    throw new Error(`Gemini request failed (${response.status}): ${detail.slice(0, 220)}`);
+    const error = new Error(`Gemini request failed (${response.status}): ${detail.slice(0, 220)}`);
+    if (response.status === 503 || response.status === 429) error.statusCode = response.status;
+    throw error;
   }
   const payload = await response.json();
-  const text = payload.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('') || '';
-  const match = text.match(/\{[\s\S]*\}/);
-  if (!match) throw new Error('Gemini returned an empty structured response.');
-  return JSON.parse(match[0]);
+  const candidate = payload.candidates?.[0];
+  if (!candidate) {
+    const reason = payload.promptFeedback?.blockReason;
+    throw new Error(reason
+      ? `Gemini blocked the prompt (${reason}).`
+      : 'Gemini returned no response candidate.');
+  }
+  const text = candidate.content?.parts?.map(part => part.text || '').join('').trim() || '';
+  if (!text) {
+    throw new Error(`Gemini returned no text (finish reason: ${candidate.finishReason || 'unknown'}).`);
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    const match = text.match(/\{[\s\S]*\}/);
+    if (match) {
+      try { return JSON.parse(match[0]); } catch {}
+    }
+    throw new Error('Gemini returned text that did not match the required JSON response.');
+  }
 }
 
 export function getRevealAfter() { return REVEAL_AFTER(); }
@@ -71,7 +94,14 @@ export async function evaluateTutorAttempt({ db, sessionId, questionId, submissi
         attempt: attemptNumber,
         priorHint: safeQuestion.hints[Math.min(attemptNumber - 1, 2)] || '',
       });
-      ai = await geminiGenerate(system, user, 220);
+      ai = await geminiGenerate(system, user, 512, {
+        type: 'OBJECT',
+        properties: {
+          feedback: { type: 'STRING' },
+          hint: { type: 'STRING' },
+        },
+        required: ['feedback', 'hint'],
+      });
     } catch (error) {
       console.warn('[mindbridge] Gemini unavailable; using curriculum hint:', error.message);
     }
@@ -107,15 +137,19 @@ export async function answerGeneralTutorQuestion({ subject, question }) {
   if (GEMINI_API_KEY()) {
     try {
       const system = `You are Reze, a friendly Socratic study companion. Give a concise first hint and a simple way to begin, not the entire solution. Ask one useful follow-up question. If the learner asks to debug code, explain the likely issue and suggest one next check; do not invent unseen code. Keep the guidance age-appropriate and encouraging. Return JSON with a single key called guidance.`;
-      const output = await geminiGenerate(system, `Subject: ${cleanInput(subject, 80) || 'General'}\nStudent question: ${cleanQuestion}`, 300);
+      const output = await geminiGenerate(system, `Subject: ${cleanInput(subject, 80) || 'General'}\nStudent question: ${cleanQuestion}`, 512, {
+        type: 'OBJECT',
+        properties: { guidance: { type: 'STRING' } },
+        required: ['guidance'],
+      });
       return { mode: 'gemini', guidance: cleanInput(output?.guidance, 900) || 'Start by identifying what the question is asking. What information do you already have?' };
     } catch (error) {
       console.error('[mindbridge] Gemini tutor request failed:', error?.message || error);
       const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError';
       const issue = new Error(timedOut
-        ? 'Gemini did not respond before the 10-second AI request timeout.'
+        ? 'Gemini did not respond before the 20-second AI request timeout.'
         : String(error?.message || 'Gemini request failed.').slice(0, 260));
-      issue.statusCode = timedOut ? 504 : 502;
+      issue.statusCode = timedOut ? 504 : (error?.statusCode || 502);
       throw issue;
     }
   }
