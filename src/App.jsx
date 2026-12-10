@@ -69,7 +69,7 @@ function Sidebar({ page, setPage, progress, mobileOpen, closeMobile, onPractice,
   </>;
 }
 
-function Header({ title, onMenu, theme, setTheme, onPage }) {
+function Header({ title, onMenu, theme, setTheme, onPage, onLogin, onSignup }) {
   const [accountUser, setAccountUser] = useState(null);
   useEffect(() => {
     let active = true;
@@ -87,7 +87,7 @@ function Header({ title, onMenu, theme, setTheme, onPage }) {
       <button className="theme-toggle" onClick={() => setTheme(theme === 'day' ? 'night' : 'day')} aria-label={`Switch to ${theme === 'day' ? 'night' : 'day'} mode`} title={`Switch to ${theme === 'day' ? 'night' : 'day'} mode`}>
         {theme === 'day' ? <Moon size={17} /> : <Sun size={17} />}<span>{theme === 'day' ? 'Night mode' : 'Day mode'}</span>
       </button>
-      {accountUser ? <button className="profile-pill" onClick={() => onPage('account')} aria-label="Open account profile"><span className="profile-avatar">{(accountUser.displayName || accountUser.username || '?').slice(0,1).toUpperCase()}</span><b>{accountUser.displayName || accountUser.username}</b><ChevronDown size={14} /></button> : <div className="topbar-auth-actions"><button className="topbar-login" onClick={() => onPage('account')}>Log In</button><button className="topbar-signup" onClick={() => { onPage('account'); window.dispatchEvent(new Event('mindbridge-open-signup')); }}>Sign Up</button></div>}
+      {accountUser ? <button className="profile-pill" onClick={() => onPage('account')} aria-label="Open account profile"><span className="profile-avatar">{(accountUser.displayName || accountUser.username || '?').slice(0,1).toUpperCase()}</span><b>{accountUser.displayName || accountUser.username}</b><ChevronDown size={14} /></button> : <div className="topbar-auth-actions"><button className="topbar-login" onClick={onLogin}>Log In</button><button className="topbar-signup" onClick={onSignup}>Sign Up</button></div>}
     </div>
   </header>;
 }
@@ -325,7 +325,7 @@ export default function App() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [apiMode, setApiMode] = useState('demo');
   const [revealAfter, setRevealAfter] = useState(3);
-  const [demoMode, setDemoMode] = useState(false);
+  const [demoMode, setDemoMode] = useState(false);\n  const [accountAuthMode, setAccountAuthMode] = useState('login');
   const [selectedLanguage, setSelectedLanguage] = useState(null);
   const [theme, setTheme] = useState(() => {
     try { return localStorage.getItem('mindbridge-theme-v1') || 'day'; } catch { return 'day'; }
@@ -454,7 +454,7 @@ export default function App() {
       {page === 'programming-languages' && <ProgrammingLanguagesPage onChoose={language => { setSelectedLanguage(language); setPage('language-workspace'); }} onDemoMode={enterDemoMode} />}
       {page === 'language-workspace' && <LanguageWorkspacePage language={selectedLanguage} onBack={openProgrammingHub} />}
       {page === 'progress' && <ProgressPage progress={progress} setPage={setPage} />}
-      {page === 'account' && <AccountHub />}
+      {page === 'account' && <AccountHub initialMode={accountAuthMode} />}
       {page === 'settings' && <SettingsPage theme={theme} setTheme={setTheme} />}
       {page === 'about' && <AboutPage />}
       <footer className="app-footer"><span>© 2026 Mindbridge</span><span>Teach, Don’t Tell <span className="footer-heart">✦</span></span><span className="api-status"><span className={'api-dot ' + apiMode} /> {apiMode === 'gemini' ? 'AI providers configured' : 'Interactive demo mode'}</span></footer>
