@@ -110,7 +110,13 @@ export async function answerGeneralTutorQuestion({ subject, question }) {
       const output = await geminiGenerate(system, `Subject: ${cleanInput(subject, 80) || 'General'}\nStudent question: ${cleanQuestion}`, 300);
       return { mode: 'gemini', guidance: cleanInput(output?.guidance, 900) || 'Start by identifying what the question is asking. What information do you already have?' };
     } catch (error) {
-      console.warn('[mindbridge] General tutor fallback:', error.message);
+      console.error('[mindbridge] Gemini tutor request failed:', error?.message || error);
+      const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError';
+      const issue = new Error(timedOut
+        ? 'Gemini did not respond before the 10-second AI request timeout.'
+        : String(error?.message || 'Gemini request failed.').slice(0, 260));
+      issue.statusCode = timedOut ? 504 : 502;
+      throw issue;
     }
   }
   return {
