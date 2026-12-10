@@ -276,7 +276,7 @@ function TutorModal({ practice, onClose, onNext, onSolved, progress, open, revea
 function renderTutorOutput(value) {
   const parts = [];
   const source = String(value || '');
-  const codePattern = /```([\w+#.-]*)\n([\s\\S]*?)```/g;
+  const codePattern = /```([\w+#.-]*)\n([\s\S]*?)```/g;
   let lastIndex = 0;
   let match;
   while ((match = codePattern.exec(source)) !== null) {
